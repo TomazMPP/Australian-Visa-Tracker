@@ -186,6 +186,100 @@ export function getHistory(
     .all(visaTypeId, streamId, streamId) as HistoryPoint[];
 }
 
+export type Delta = {
+  visa_type_id: number;
+  visa_stream_id: number | null;
+  d50: number;
+  d90: number;
+  baseline_at: string;
+};
+
+/**
+ * Change in processing time per (visa, stream): latest measurement vs the
+ * most recent one at least 21 days older. Until daily collection has run
+ * for a while, the baseline is the last legacy measurement (Feb 2026).
+ */
+export function getDeltas(): Delta[] {
+  const latest = getDb()
+    .prepare(`SELECT * FROM (${LATEST_TIMES})`)
+    .all() as {
+    visa_type_id: number;
+    visa_stream_id: number | null;
+    percent_50: number;
+    percent_90: number;
+    collected_at: string;
+  }[];
+
+  const baselineStmt = getDb().prepare(
+    `SELECT percent_50, percent_90, collected_at
+     FROM processing_times
+     WHERE visa_type_id = ?
+       AND (visa_stream_id = ? OR (? IS NULL AND visa_stream_id IS NULL))
+       AND collected_at <= datetime(?, '-21 days')
+     ORDER BY collected_at DESC LIMIT 1`
+  );
+
+  const deltas: Delta[] = [];
+  for (const l of latest) {
+    const b = baselineStmt.get(
+      l.visa_type_id,
+      l.visa_stream_id,
+      l.visa_stream_id,
+      l.collected_at
+    ) as
+      | { percent_50: number; percent_90: number; collected_at: string }
+      | undefined;
+    if (!b) continue;
+    deltas.push({
+      visa_type_id: l.visa_type_id,
+      visa_stream_id: l.visa_stream_id,
+      d50: l.percent_50 - b.percent_50,
+      d90: l.percent_90 - b.percent_90,
+      baseline_at: b.collected_at,
+    });
+  }
+  return deltas;
+}
+
+export type Mover = Delta & {
+  code: string;
+  visa_name: string;
+  stream_name: string | null;
+  percent_90: number;
+};
+
+/** Biggest recent changes in 90% processing time, for the home feed. */
+export function getMovers(limit: number): Mover[] {
+  const deltas = getDeltas().filter((d) => d.d90 !== 0);
+  deltas.sort((a, b) => Math.abs(b.d90) - Math.abs(a.d90));
+
+  const visaStmt = getDb().prepare(
+    `SELECT vt.code, vt.name AS visa_name, s.name AS stream_name,
+            (SELECT percent_90 FROM processing_times pt
+             WHERE pt.visa_type_id = vt.id
+               AND (pt.visa_stream_id = ? OR (? IS NULL AND pt.visa_stream_id IS NULL))
+             ORDER BY pt.collected_at DESC LIMIT 1) AS percent_90
+     FROM visa_types vt
+     LEFT JOIN visa_streams s ON s.id = ?
+     WHERE vt.id = ?`
+  );
+
+  return deltas.slice(0, limit).map((d) => {
+    const info = visaStmt.get(
+      d.visa_stream_id,
+      d.visa_stream_id,
+      d.visa_stream_id,
+      d.visa_type_id
+    ) as {
+      code: string;
+      visa_name: string;
+      stream_name: string | null;
+      percent_90: number;
+    };
+    return { ...d, ...info };
+  });
+}
+
 export function getStreamsForVisa(
   visaTypeId: number
 ): { id: number; name: string }[] {

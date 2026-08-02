@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CaretRightIcon, WarningIcon } from "@phosphor-icons/react/dist/ssr";
+import DeltaBadge from "@/components/DeltaBadge";
 import HistoryChart from "@/components/charts/HistoryChart";
 import { daysSince, formatDate, formatDays, isStale } from "@/lib/format";
 import {
+  getDeltas,
   getHistory,
   getLatestTimesForVisa,
   getVisaByCode,
@@ -57,6 +59,14 @@ export default async function VisaPage({ params }: Props) {
     p50: h.percent_50,
     p90: h.percent_90,
   }));
+
+  const delta = selected
+    ? getDeltas().find(
+        (d) =>
+          d.visa_type_id === visa.id &&
+          d.visa_stream_id === selected.visa_stream_id
+      )
+    : undefined;
 
   const streams = latest.filter((t) => t.stream_name !== null);
   const showTabs = streams.length > 1 || (streams.length === 1 && latest.length > 1);
@@ -145,6 +155,14 @@ export default async function VisaPage({ params }: Props) {
                   <> for the {selected.stream_name} stream.</>
                 ) : (
                   "."
+                )}
+                {delta && delta.d90 !== 0 && (
+                  <>
+                    {" "}
+                    The 90% time is{" "}
+                    <DeltaBadge days={delta.d90} baselineAt={delta.baseline_at} />{" "}
+                    compared with {formatDate(delta.baseline_at)}.
+                  </>
                 )}
               </p>
 

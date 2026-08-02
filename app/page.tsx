@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
+import DeltaBadge from "@/components/DeltaBadge";
 import SearchBox from "@/components/SearchBox";
 import { formatDate, formatDays } from "@/lib/format";
 import {
@@ -8,6 +9,7 @@ import {
   getCategoryComparison,
   getKpis,
   getLatestTimesForVisa,
+  getMovers,
   getOverallTrend,
   getVisaByCode,
 } from "@/lib/queries";
@@ -60,6 +62,7 @@ export default function Home() {
   const comparison = new Map(getCategoryComparison().map((c) => [c.category_id, c]));
   const visas = getAllVisas();
   const trend = getOverallTrend();
+  const movers = getMovers(5);
 
   const popular = POPULAR_CODES.flatMap((code) => {
     const visa = getVisaByCode(code);
@@ -151,6 +154,42 @@ export default function Home() {
           })}
         </ul>
       </section>
+
+      {movers.length > 0 && (
+        <section>
+          <h2 className="text-2xl font-semibold tracking-tight text-ink">
+            Moving right now
+          </h2>
+          <p className="mt-1 max-w-lg text-sm text-ink-2">
+            Largest changes in the time to process 90% of applications since
+            the previous measurement.
+          </p>
+          <ul className="mt-6 divide-y divide-hairline border-y border-hairline">
+            {movers.map((m) => (
+              <li key={`${m.visa_type_id}-${m.visa_stream_id ?? "base"}`}>
+                <Link
+                  href={`/visa/${m.code}${m.visa_stream_id ? `/stream/${m.visa_stream_id}` : ""}`}
+                  className="group flex items-center gap-4 py-3.5 text-sm"
+                >
+                  <span className="w-10 shrink-0 font-mono text-ink-3 tabular-nums">
+                    {m.code}
+                  </span>
+                  <span className="flex-1 truncate text-ink group-hover:text-accent-text">
+                    {m.visa_name}
+                    {m.stream_name && (
+                      <span className="text-ink-3"> ({m.stream_name})</span>
+                    )}
+                  </span>
+                  <span className="hidden font-mono text-ink-2 tabular-nums sm:inline">
+                    now {m.percent_90}d
+                  </span>
+                  <DeltaBadge days={m.d90} baselineAt={m.baseline_at} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section>
         <div className="flex items-baseline justify-between gap-4">

@@ -19,6 +19,7 @@
   --accent: #2a78d6;
   --accent-text: #1c5cab;
   --good-text: #006300;
+  --bad-text: #d03b3b;
   --warn: #fab219;
 
   --series-1: #2a78d6;
@@ -42,6 +43,7 @@
     --accent: #3987e5;
     --accent-text: #6da7ec;
     --good-text: #0ca30c;
+    --bad-text: #e66767;
 
     --series-1: #3987e5;
     --series-2: #d95926;
@@ -64,6 +66,7 @@
   --accent: #3987e5;
   --accent-text: #6da7ec;
   --good-text: #0ca30c;
+  --bad-text: #e66767;
 
   --series-1: #3987e5;
   --series-2: #d95926;
@@ -84,6 +87,7 @@
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
   --color-good: var(--good-text);
+  --color-bad: var(--bad-text);
   --font-sans: var(--font-geist), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr";
+import DeltaBadge from "@/components/DeltaBadge";
 import { formatDate, isStale } from "@/lib/format";
-import { getCategory, getLatestTimesForCategory } from "@/lib/queries";
+import { getCategory, getDeltas, getLatestTimesForCategory } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,9 @@ export default async function CategoryPage({ params }: Props) {
 
   const rows = getLatestTimesForCategory(category.id);
   const anyStale = rows.some((r) => isStale(r.collected_at));
+  const deltas = new Map(
+    getDeltas().map((d) => [`${d.visa_type_id}-${d.visa_stream_id ?? "base"}`, d])
+  );
 
   return (
     <div className="space-y-8">
@@ -63,6 +67,7 @@ export default async function CategoryPage({ params }: Props) {
                 <th className="px-4 py-3 text-right font-medium">
                   90% processed in
                 </th>
+                <th className="px-4 py-3 text-right font-medium">Change</th>
                 <th className="px-4 py-3 text-right font-medium">Updated</th>
               </tr>
             </thead>
@@ -86,6 +91,16 @@ export default async function CategoryPage({ params }: Props) {
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-ink tabular-nums">
                     {r.percent_90}d
+                  </td>
+                  <td className="px-4 py-3 text-right text-xs">
+                    {(() => {
+                      const d = deltas.get(
+                        `${r.visa_type_id}-${r.visa_stream_id ?? "base"}`
+                      );
+                      return d ? (
+                        <DeltaBadge days={d.d90} baselineAt={d.baseline_at} />
+                      ) : null;
+                    })()}
                   </td>
                   <td
                     className={`px-4 py-3 text-right text-xs whitespace-nowrap ${
