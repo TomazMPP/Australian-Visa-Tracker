@@ -13,6 +13,7 @@
     "scrape": "node scripts/scrape.mjs"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "better-sqlite3": "^12.2.0",
     "next": "^15.5.0",
     "react": "^19.1.0",
@@ -20,7 +21,10 @@
     "recharts": "^3.1.0"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["better-sqlite3", "sharp"]
+    "onlyBuiltDependencies": [
+      "better-sqlite3",
+      "sharp"
+    ]
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",
