@@ -3,7 +3,7 @@ import { getAllVisas, getCategories, getLastUpdated } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
-const BASE = "https://www.australianvisatracker.com";
+const BASE = "https://australianvisatracker.com";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = getLastUpdated() ?? new Date().toISOString();

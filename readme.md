@@ -4,7 +4,7 @@ Current and historical processing times for Australian visas, in a format the
 official website does not offer: full history per visa stream, category
 comparisons and a searchable directory of 70 subclasses.
 
-Live at [australianvisatracker.com](https://www.australianvisatracker.com).
+Live at [australianvisatracker.com](https://australianvisatracker.com).
 Unofficial; not affiliated with the Australian Government.
 
 ## How it works
@@ -53,8 +53,10 @@ pm2 start ecosystem.config.js && pm2 save
 # 47 4 * * * /usr/bin/node <repo>/scripts/scrape.mjs >> <repo>/logs/scrape.log 2>&1
 ```
 
-nginx proxies the domain to port 3050; after DNS points at the server, add
-TLS with `certbot --nginx -d australianvisatracker.com -d www.australianvisatracker.com`.
+nginx proxies the domain to port 3050; TLS via `certbot --nginx`. The apex
+domain is canonical (www currently has no DNS record; if one is added, expand
+the certificate with `certbot --nginx --expand -d australianvisatracker.com
+-d www.australianvisatracker.com`).
 
 ## Data honesty
 
