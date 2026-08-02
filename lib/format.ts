@@ -8,6 +8,11 @@ export function formatDays(days: number): string {
   return `${years} year${years === 1 ? "" : "s"}`;
 }
 
+/** "Visitor" -> "Visitor visa", but "Student visa" stays as is. */
+export function visaTitle(name: string): string {
+  return /visa\s*$/i.test(name) ? name : `${name} visa`;
+}
+
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-AU", {
     day: "numeric",

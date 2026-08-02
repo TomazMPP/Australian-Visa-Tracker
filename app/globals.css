@@ -103,11 +103,37 @@ body {
   background: color-mix(in oklab, var(--accent) 25%, transparent);
 }
 
+/* Entrance motion: hero elements fade up once on load, staggered. */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.enter {
+  animation: fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.enter-2 {
+  animation-delay: 0.08s;
+}
+.enter-3 {
+  animation-delay: 0.16s;
+}
+.enter-4 {
+  animation-delay: 0.24s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
 }

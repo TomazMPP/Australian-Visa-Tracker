@@ -33,9 +33,11 @@ function Sparkline({ points }: { points: { date: string; median_90: number }[] }
     .map((p, i) => `${i === 0 ? "M" : "L"}${x(ts[i]).toFixed(1)},${y(vals[i]).toFixed(1)}`)
     .join("");
   const last = points[points.length - 1];
+  const first = points[0];
+  const change = last.median_90 - first.median_90;
 
   return (
-    <figure className="rounded-2xl border border-hairline bg-surface p-5">
+    <figure className="enter enter-4 rounded-2xl border border-hairline bg-surface p-5">
       <figcaption className="flex items-baseline justify-between gap-2 text-sm text-ink-2">
         <span>Median time to process 90% of applications</span>
       </figcaption>
@@ -48,9 +50,16 @@ function Sparkline({ points }: { points: { date: string; median_90: number }[] }
         <path d={d} fill="none" stroke="var(--series-1)" strokeWidth="2" strokeLinecap="round" />
         <circle cx={x(ts[ts.length - 1])} cy={y(last.median_90)} r="4" fill="var(--series-1)" />
       </svg>
-      <p className="mt-2 text-right font-mono text-sm text-ink tabular-nums">
-        {last.median_90} days
-        <span className="ml-2 text-ink-3">as of {formatDate(last.date)}</span>
+      <p className="mt-2 flex items-baseline justify-between font-mono text-sm tabular-nums">
+        {change !== 0 ? (
+          <DeltaBadge days={change} baselineAt={first.date} className="text-xs" />
+        ) : (
+          <span />
+        )}
+        <span className="text-ink">
+          {last.median_90} days
+          <span className="ml-2 text-ink-3">as of {formatDate(last.date)}</span>
+        </span>
       </p>
     </figure>
   );
@@ -77,21 +86,24 @@ export default function Home() {
     <div className="space-y-16">
       <section className="grid items-center gap-10 lg:grid-cols-[1fr_minmax(0,440px)]">
         <div className="space-y-6">
-          <h1 className="max-w-xl text-4xl font-semibold tracking-tight text-ink md:text-5xl">
-            How long will your Australian visa take?
+          <h1 className="enter max-w-xl text-4xl font-semibold tracking-tight text-ink md:text-5xl">
+            How long will your{" "}
+            <span className="text-accent-text">Australian visa</span> take?
           </h1>
-          <p className="max-w-lg text-lg leading-relaxed text-ink-2">
+          <p className="enter enter-2 max-w-lg text-lg leading-relaxed text-ink-2">
             Current and historical processing times for {kpis.trackedVisas}{" "}
             visa subclasses, collected daily from the Department of Home
             Affairs.
           </p>
-          <SearchBox
-            visas={visas.map((v) => ({
-              code: v.code,
-              name: v.name,
-              category_name: v.category_name,
-            }))}
-          />
+          <div className="enter enter-3">
+            <SearchBox
+              visas={visas.map((v) => ({
+                code: v.code,
+                name: v.name,
+                category_name: v.category_name,
+              }))}
+            />
+          </div>
         </div>
         <Sparkline points={trend} />
       </section>

@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { CaretRightIcon, WarningIcon } from "@phosphor-icons/react/dist/ssr";
 import DeltaBadge from "@/components/DeltaBadge";
 import Estimator from "@/components/Estimator";
+import RangeBar from "@/components/RangeBar";
 import HistoryChart from "@/components/charts/HistoryChart";
-import { daysSince, formatDate, formatDays, isStale } from "@/lib/format";
+import { daysSince, formatDate, formatDays, isStale, visaTitle } from "@/lib/format";
 import {
   getDeltas,
   getHistory,
@@ -30,8 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!visa) return {};
   const streamId = parseStreamId(stream);
   return {
-    title: `${visa.name} visa (subclass ${visa.code}) processing time`,
-    description: `How long the ${visa.name} visa (subclass ${visa.code}) currently takes to process, with the full history since 2025.`,
+    title: `${visaTitle(visa.name)} (subclass ${visa.code}) processing time`,
+    description: `How long the ${visaTitle(visa.name)} (subclass ${visa.code}) currently takes to process, with the full history since 2025.`,
     alternates: {
       canonical: `/visa/${visa.code}${streamId ? `/stream/${streamId}` : ""}`,
     },
@@ -88,7 +89,7 @@ export default async function VisaPage({ params }: Props) {
 
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight text-ink md:text-4xl">
-          {visa.name} visa
+          {visaTitle(visa.name)}
           <span className="ml-3 font-mono text-xl font-normal text-ink-3 tabular-nums">
             subclass {visa.code}
           </span>
@@ -149,6 +150,16 @@ export default async function VisaPage({ params }: Props) {
                   </div>
                 ))}
               </section>
+
+              <div className="max-w-xl">
+                <RangeBar
+                  p25={selected.percent_25}
+                  p50={selected.percent_50}
+                  p75={selected.percent_75}
+                  p90={selected.percent_90}
+                  max={selected.percent_90 * 1.05}
+                />
+              </div>
 
               <p className="text-sm text-ink-2">
                 Measured {formatDate(selected.collected_at)}
