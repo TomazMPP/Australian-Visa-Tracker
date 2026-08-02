@@ -36,6 +36,10 @@ CREATE TABLE IF NOT EXISTS processing_times (
     visa_stream_id INTEGER REFERENCES visa_streams(id),
     percent_50     INTEGER NOT NULL,
     percent_90     INTEGER NOT NULL,
+    -- Quartiles the Home Affairs API also publishes; the legacy scraper
+    -- discarded them, so rows imported from the old database are NULL here.
+    percent_25     INTEGER,
+    percent_75     INTEGER,
     collected_at   TEXT NOT NULL -- ISO 8601, UTC
 );
 
