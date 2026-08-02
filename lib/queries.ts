@@ -82,6 +82,51 @@ export function getVisa(id: number): VisaType | undefined {
     .get(id) as VisaType | undefined;
 }
 
+export function getVisaByCode(code: string): VisaType | undefined {
+  return getDb()
+    .prepare(
+      `SELECT vt.*, c.name AS category_name, c.slug AS category_slug
+       FROM visa_types vt JOIN visa_categories c ON c.id = vt.category_id
+       WHERE vt.code = ?`
+    )
+    .get(code) as VisaType | undefined;
+}
+
+export function getAllVisas(): VisaType[] {
+  return getDb()
+    .prepare(
+      `SELECT vt.*, c.name AS category_name, c.slug AS category_slug
+       FROM visa_types vt JOIN visa_categories c ON c.id = vt.category_id
+       ORDER BY vt.code`
+    )
+    .all() as VisaType[];
+}
+
+/** Median 90th-percentile across all visas per collection date (hero sparkline). */
+export function getOverallTrend(): { date: string; median_90: number }[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT substr(collected_at, 1, 10) AS date, percent_90
+       FROM processing_times ORDER BY date`
+    )
+    .all() as { date: string; percent_90: number }[];
+
+  const byDate = new Map<string, number[]>();
+  for (const r of rows) {
+    const xs = byDate.get(r.date) ?? [];
+    xs.push(r.percent_90);
+    byDate.set(r.date, xs);
+  }
+  return [...byDate.entries()].map(([date, xs]) => {
+    const s = [...xs].sort((a, b) => a - b);
+    const mid = Math.floor(s.length / 2);
+    return {
+      date,
+      median_90: s.length % 2 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2),
+    };
+  });
+}
+
 export function getVisasByCategory(categoryId: number): VisaType[] {
   return getDb()
     .prepare(
@@ -227,6 +272,14 @@ export function getTrends(): { categories: string[]; points: TrendPoint[] } {
     )
     .all() as { date: string; category: string; percent_90: number }[];
 
+  // Fixed category order so each category keeps the same series color
+  // everywhere, regardless of which date happens to appear first.
+  const categoryOrder = (
+    getDb()
+      .prepare(`SELECT name FROM visa_categories ORDER BY sort_order`)
+      .all() as { name: string }[]
+  ).map((c) => c.name);
+
   const byDate = new Map<string, Map<string, number[]>>();
   const categories = new Set<string>();
   for (const r of rows) {
@@ -250,7 +303,10 @@ export function getTrends(): { categories: string[]; points: TrendPoint[] } {
     return point;
   });
 
-  return { categories: [...categories], points };
+  return {
+    categories: categoryOrder.filter((c) => categories.has(c)),
+    points,
+  };
 }
 
 export type DistributionBucket = { range: string; count: number; percentage: number };
@@ -262,11 +318,11 @@ export function getDistribution(): DistributionBucket[] {
     .all() as { percent_90: number }[];
 
   const buckets: [string, (d: number) => boolean][] = [
-    ["0–30 days", (d) => d <= 30],
-    ["31–60 days", (d) => d > 30 && d <= 60],
-    ["61–90 days", (d) => d > 60 && d <= 90],
-    ["91–180 days", (d) => d > 90 && d <= 180],
-    ["181–365 days", (d) => d > 180 && d <= 365],
+    ["0-30 days", (d) => d <= 30],
+    ["31-60 days", (d) => d > 30 && d <= 60],
+    ["61-90 days", (d) => d > 60 && d <= 90],
+    ["91-180 days", (d) => d > 90 && d <= 180],
+    ["181-365 days", (d) => d > 180 && d <= 365],
     ["1 year+", (d) => d > 365],
   ];
 
