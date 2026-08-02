@@ -12,6 +12,15 @@ node_modules
 # Build
 /dist
 /build
+/.next
+next-env.d.ts
+*.tsbuildinfo
+
+# SQLite database (seeded via scripts/, data lives on the server only)
+/data/*.db
+/data/*.db-journal
+/data/*.db-wal
+/data/*.db-shm
 
 # Logs
 npm-debug.log*
