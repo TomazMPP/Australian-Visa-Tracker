@@ -1,38 +1,65 @@
-## **Description**  
-The **Australian Visa Tracker** is a powerful web application designed to help users check and analyze processing times for various Australian visa types. While the official Australian government website provides this data, it can be less user-friendly and harder to navigate. This project aims to simplify the process by offering a clean, intuitive interface and advanced features like historical data analysis and visa comparison.
+# Australian Visa Tracker
 
-Beyond its practical use, this project was also an opportunity for me to **practice and enhance my skills**. By building my own **RESTful API** and integrating it with a modern tech stack, I gained hands-on experience in full-stack development, data analysis, and user-centric design. 
+Current and historical processing times for Australian visas, in a format the
+official website does not offer: full history per visa stream, category
+comparisons and a searchable directory of 70 subclasses.
 
+Live at [australianvisatracker.com](https://www.australianvisatracker.com).
+Unofficial; not affiliated with the Australian Government.
 
-## **Tech Stack** 
-- **Frontend**: Tailwind, JavaScript, React.js  
-- **Backend**: Node.js, Express.js  
-- **Database**: PostgreSQL
-- **Deployment**: Render (Backend) + Vercel (Frontend) + Supabase (Database)
+## How it works
 
-## ✨ **Features**   
-- **Visa Processing Times**: Check current processing times for multiple Australian visa types.  
-- **Historical Data Analysis**: Explore trends and patterns in visa processing times. 
-- **Interactive Charts**: Visualize data with easy-to-understand graphs and charts.  
-- **Insights & Tips**: Get valuable insights and tips for planning your visa application.  
-- **Comprehensive Analytics Dashboard**: KPI cards, processing time trends, category comparisons, distribution analysis, and key insights generated automatically.  
-- **Light & Dark Themes**: Seamless theme switching for comfortable viewing in any environment.  
+- A daily scraper (`scripts/scrape.mjs`, run by cron at 04:47 server time)
+  pulls the published processing times for every tracked subclass from the
+  Department of Home Affairs "Global Visa Processing Times" API and appends
+  them to a local SQLite database (`data/visa-tracker.db`).
+- A Next.js app renders everything server-side straight from that database.
+  No external database, no separate API service.
+- History goes back to June 2025: the data collected by the previous
+  Supabase-based version of this project was exported and migrated
+  (`data/legacy-export/`, `scripts/seed-legacy.mjs`).
 
-## 🖼️ **Screenshots** 
-<details>
-  <summary>Click to expand</summary>
+## Stack
 
-![Screenshot 1 - HomePage (Light Theme)](https://i.imgur.com/HOlPViq.png)  
-![Screenshot 2 - CategoryPage (Light Theme)](https://i.imgur.com/WlFP3jC.png)  
-![Screenshot 3 - Visa Details Page (Light Theme)](https://i.imgur.com/yjwPZoz.png)  
-![Screenshot 4 - Analytics Page (Light Theme)](https://i.imgur.com/6rXOL0Y.png)  
-![Screenshot 5 - Analytics Processing Time Trends and Category Comparison (Light Theme)](https://i.imgur.com/S3hiygE.png)  
-![Screenshot 6 - Analytics Processing Time Distribution (Light Theme)](https://i.imgur.com/CoxEbCJ.png)  
-![Screenshot 7 - HomePage (Dark Theme)](https://i.imgur.com/f6Oifd1.png)  
-![Screenshot 8 - CategoryPage (Dark Theme)](https://i.imgur.com/c8X47Ok.png)  
-![Screenshot 9 - Visa Details Page (Dark Theme)](https://i.imgur.com/s6K7vwJ.png)  
-![Screenshot 10 - Analytics Page (Light Theme)](https://i.imgur.com/CTqWpqe.png)  
-![Screenshot 11 - Analytics Processing Time Trends and Category Comparison (Light Theme)](https://i.imgur.com/wqFG4nE.png)  
-![Screenshot 12 - Analytics Processing Time Distribution (Light Theme)](https://i.imgur.com/hV6GYJP.png)  
+- **App**: Next.js 15 (App Router, React Server Components), TypeScript,
+  Tailwind CSS v4, Recharts for charts
+- **Database**: SQLite via better-sqlite3, schema in `db/schema.sql`
+- **Hosting**: self-hosted on a VPS behind nginx, managed by pm2
+  (`ecosystem.config.js`), scraping scheduled with cron
 
-</details>
+## Pages
+
+- `/` searchable directory, category overview, key figures
+- `/categories/{slug}` latest 50%/90% times for every visa stream in a category
+- `/visa/{code}` quartile tiles, stream tabs and the full history chart for
+  one subclass (legacy `/visa/{code}/stream/{id}` URLs still resolve)
+- `/analytics` cross-category trends, comparison and wait distribution
+
+## Development
+
+```bash
+pnpm install
+pnpm db:seed     # create the SQLite db from the committed legacy export
+pnpm scrape      # append today's measurements from Home Affairs
+pnpm dev         # http://localhost:3050
+```
+
+## Deployment notes
+
+```bash
+pnpm build
+pm2 start ecosystem.config.js && pm2 save
+# cron (daily):
+# 47 4 * * * /usr/bin/node <repo>/scripts/scrape.mjs >> <repo>/logs/scrape.log 2>&1
+```
+
+nginx proxies the domain to port 3050; after DNS points at the server, add
+TLS with `certbot --nginx -d australianvisatracker.com -d www.australianvisatracker.com`.
+
+## Data honesty
+
+Home Affairs currently publishes figures for roughly 48 of the 70 tracked
+subclasses. Visas that stopped being published keep their last known
+measurement and are clearly marked as stale in the UI. Percentiles mean
+"X% of applications were processed within N days"; individual applications
+can take more or less time.
