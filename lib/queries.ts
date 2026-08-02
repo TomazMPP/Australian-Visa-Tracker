@@ -288,6 +288,28 @@ export function getStreamsForVisa(
     .all(visaTypeId) as { id: number; name: string }[];
 }
 
+export type LatestCombo = LatestTime & {
+  code: string;
+  visa_name: string;
+  category_name: string;
+};
+
+/** Latest measurement for every (visa, stream), with names, for pickers. */
+export function getAllLatest(): LatestCombo[] {
+  return getDb()
+    .prepare(
+      `SELECT t.visa_type_id, vt.code, vt.name AS visa_name, c.name AS category_name,
+              t.visa_stream_id, s.name AS stream_name,
+              t.percent_25, t.percent_50, t.percent_75, t.percent_90, t.collected_at
+       FROM (${LATEST_TIMES}) t
+       JOIN visa_types vt ON vt.id = t.visa_type_id
+       JOIN visa_categories c ON c.id = vt.category_id
+       LEFT JOIN visa_streams s ON s.id = t.visa_stream_id
+       ORDER BY c.sort_order, vt.code, s.name`
+    )
+    .all() as LatestCombo[];
+}
+
 export function getLastUpdated(): string | null {
   const row = getDb()
     .prepare(`SELECT MAX(collected_at) AS m FROM processing_times`)

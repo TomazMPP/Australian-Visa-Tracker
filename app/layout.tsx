@@ -49,6 +49,12 @@ export default function RootLayout({
             </Link>
             <nav className="flex items-center gap-1 text-sm">
               <Link
+                href="/compare"
+                className="rounded-lg px-3 py-2 text-ink-2 transition-colors hover:bg-surface hover:text-ink"
+              >
+                Compare
+              </Link>
+              <Link
                 href="/analytics"
                 className="rounded-lg px-3 py-2 text-ink-2 transition-colors hover:bg-surface hover:text-ink"
               >
