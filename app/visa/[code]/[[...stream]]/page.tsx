@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CaretRightIcon, WarningIcon } from "@phosphor-icons/react/dist/ssr";
 import DeltaBadge from "@/components/DeltaBadge";
 import Estimator from "@/components/Estimator";
+import JsonLd from "@/components/JsonLd";
 import RangeBar from "@/components/RangeBar";
 import HistoryChart from "@/components/charts/HistoryChart";
 import { daysSince, formatDate, formatDays, isStale, visaTitle } from "@/lib/format";
@@ -12,7 +13,10 @@ import {
   getHistory,
   getLatestTimesForVisa,
   getVisaByCode,
+  getVisasByCategory,
 } from "@/lib/queries";
+
+const SITE_URL = "https://australianvisatracker.com";
 
 export const dynamic = "force-dynamic";
 
@@ -30,9 +34,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const visa = getVisaByCode(code);
   if (!visa) return {};
   const streamId = parseStreamId(stream);
+
+  const latest = getLatestTimesForVisa(visa.id);
+  const selected =
+    latest.find((t) => t.visa_stream_id === streamId) ??
+    latest.find((t) => t.visa_stream_id === null) ??
+    latest[0];
+
+  const description = selected
+    ? `${visaTitle(visa.name)} (subclass ${visa.code}) processing time${
+        selected.stream_name ? `, ${selected.stream_name} stream` : ""
+      }: half of applications in ${formatDays(selected.percent_50)}, 90% in ${formatDays(
+        selected.percent_90
+      )} as of ${formatDate(selected.collected_at)}. Full history since June 2025.`
+    : `Processing times for the ${visaTitle(visa.name)} (subclass ${visa.code}), tracked daily from Department of Home Affairs data.`;
+
   return {
     title: `${visaTitle(visa.name)} (subclass ${visa.code}) processing time`,
-    description: `How long the ${visaTitle(visa.name)} (subclass ${visa.code}) currently takes to process, with the full history since 2025.`,
+    description,
     alternates: {
       canonical: `/visa/${visa.code}${streamId ? `/stream/${streamId}` : ""}`,
     },
@@ -73,8 +92,72 @@ export default async function VisaPage({ params }: Props) {
   const streams = latest.filter((t) => t.stream_name !== null);
   const showTabs = streams.length > 1 || (streams.length === 1 && latest.length > 1);
 
+  const related = getVisasByCategory(visa.category_id)
+    .filter((v) => v.id !== visa.id)
+    .slice(0, 6);
+
+  const title = visaTitle(visa.name);
+  const faq: { q: string; a: string }[] = selected
+    ? [
+        {
+          q: `How long does the ${title} (subclass ${visa.code}) take to process?`,
+          a: `As of ${formatDate(selected.collected_at)}, half of applications${
+            selected.stream_name ? ` in the ${selected.stream_name} stream` : ""
+          } are processed within ${formatDays(selected.percent_50)}, and 9 in 10 within ${formatDays(
+            selected.percent_90
+          )}, according to Department of Home Affairs figures.`,
+        },
+        {
+          q: `Is the ${title} getting faster or slower?`,
+          a: delta
+            ? delta.d90 === 0
+              ? `The time to process 90% of applications is unchanged between ${formatDate(delta.baseline_at)} and ${formatDate(selected.collected_at)}.`
+              : `The time to process 90% of applications went ${delta.d90 > 0 ? "up" : "down"} by ${Math.abs(delta.d90)} days between ${formatDate(delta.baseline_at)} and ${formatDate(selected.collected_at)}.`
+            : `There is no earlier measurement to compare against yet.`,
+        },
+        {
+          q: `What do the 50% and 90% figures mean?`,
+          a: `They are percentiles of recently decided applications: 50% means half of applications were finalised within that time, and 90% means 9 in 10 were. An individual application can take more or less time.`,
+        },
+      ]
+    : [];
+
   return (
     <div className="space-y-8">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: visa.category_name,
+              item: `${SITE_URL}/categories/${visa.category_slug}`,
+            },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: `${title} (subclass ${visa.code})`,
+              item: `${SITE_URL}/visa/${visa.code}`,
+            },
+          ],
+        }}
+      />
+      {faq.length > 0 && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: faq.map((f) => ({
+              "@type": "Question",
+              name: f.q,
+              acceptedAnswer: { "@type": "Answer", text: f.a },
+            })),
+          }}
+        />
+      )}
       <nav aria-label="Breadcrumb" className="text-sm text-ink-3">
         <Link href="/" className="hover:text-ink-2">
           Home
@@ -243,9 +326,59 @@ export default async function VisaPage({ params }: Props) {
                   </details>
                 )}
               </section>
+
+              {faq.length > 0 && (
+                <section className="max-w-2xl space-y-5">
+                  <h2 className="text-xl font-semibold tracking-tight text-ink">
+                    Common questions
+                  </h2>
+                  {faq.map((f) => (
+                    <div key={f.q}>
+                      <h3 className="font-medium text-ink">{f.q}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-ink-2">
+                        {f.a}
+                      </p>
+                    </div>
+                  ))}
+                </section>
+              )}
             </>
           )}
         </>
+      )}
+
+      {related.length > 0 && (
+        <section className="border-t border-hairline pt-8">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-xl font-semibold tracking-tight text-ink">
+              More {visa.category_name.toLowerCase()}
+            </h2>
+            <Link
+              href={`/categories/${visa.category_slug}`}
+              className="text-sm text-accent-text underline-offset-2 hover:underline"
+            >
+              View all
+            </Link>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {related.map((r) => (
+              <Link
+                key={r.id}
+                href={`/visa/${r.code}`}
+                className="rounded-lg border border-hairline px-3 py-1.5 text-sm text-ink-2 transition-colors hover:border-accent hover:text-accent-text"
+              >
+                <span className="font-mono text-ink-3 tabular-nums">{r.code}</span>{" "}
+                {r.name}
+              </Link>
+            ))}
+            <Link
+              href={`/compare?v=${visa.code}`}
+              className="rounded-lg border border-hairline px-3 py-1.5 text-sm text-accent-text transition-colors hover:border-accent"
+            >
+              Compare this visa
+            </Link>
+          </div>
+        </section>
       )}
     </div>
   );

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr";
 import DeltaBadge from "@/components/DeltaBadge";
+import JsonLd from "@/components/JsonLd";
 import { formatDate, isStale } from "@/lib/format";
 import { getCategory, getDeltas, getLatestTimesForCategory } from "@/lib/queries";
 
@@ -34,6 +35,26 @@ export default async function CategoryPage({ params }: Props) {
 
   return (
     <div className="space-y-8">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Home",
+              item: "https://australianvisatracker.com",
+            },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: category.name,
+              item: `https://australianvisatracker.com/categories/${category.slug}`,
+            },
+          ],
+        }}
+      />
       <nav aria-label="Breadcrumb" className="text-sm text-ink-3">
         <Link href="/" className="hover:text-ink-2">
           Home

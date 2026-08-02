@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
+import JsonLd from "@/components/JsonLd";
 import ThemeToggle from "@/components/ThemeToggle";
 import "./globals.css";
 
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
   },
+  twitter: { card: "summary_large_image" },
 };
 
 const themeInit = `try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
@@ -34,6 +36,16 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "Australian Visa Tracker",
+            url: SITE_URL,
+            description:
+              "Current and historical processing times for Australian visas, collected daily from the Department of Home Affairs.",
+          }}
+        />
       </head>
       <body className={`${geist.variable} ${geistMono.variable} font-sans`}>
         <header className="sticky top-0 z-40 border-b border-hairline bg-page/90 backdrop-blur-sm">
