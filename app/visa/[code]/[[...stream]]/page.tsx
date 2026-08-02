@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CaretRightIcon, WarningIcon } from "@phosphor-icons/react/dist/ssr";
 import DeltaBadge from "@/components/DeltaBadge";
+import Estimator from "@/components/Estimator";
 import HistoryChart from "@/components/charts/HistoryChart";
 import { daysSince, formatDate, formatDays, isStale } from "@/lib/format";
 import {
@@ -178,6 +179,14 @@ export default async function VisaPage({ params }: Props) {
                   {daysSince(selected.collected_at)} days. The numbers above are
                   the last known measurement.
                 </p>
+              )}
+
+              {!isStale(selected.collected_at) && (
+                <Estimator
+                  p50={selected.percent_50}
+                  p90={selected.percent_90}
+                  streamName={selected.stream_name}
+                />
               )}
 
               <section className="space-y-4">
