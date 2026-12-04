@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
-import DeltaBadge from "@/components/DeltaBadge";
-import SearchBox from "@/components/SearchBox";
-import { formatDate, formatDays } from "@/lib/format";
+import FeaturedVisa, { type FeaturedVisaData } from "@/components/FeaturedVisa";
+import { categoryArt } from "@/lib/categoryArt";
+import { formatDate, formatDays, visaTitle } from "@/lib/format";
 import {
-  getAllVisas,
-  getCategories,
   getCategoryComparison,
+  getDistribution,
   getKpis,
   getLatestTimesForVisa,
   getMovers,
@@ -16,12 +14,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const POPULAR_CODES = ["600", "500", "485", "482", "189", "190", "820", "143"];
+const POPULAR_CODES = ["500", "600", "485", "482", "189", "190", "820", "143"];
 
-function Sparkline({ points }: { points: { date: string; median_90: number }[] }) {
+function TrendPanel({ points }: { points: { date: string; median_90: number }[] }) {
   if (points.length < 2) return null;
-  const w = 480;
-  const h = 180;
+  const w = 560;
+  const h = 200;
   const pad = 8;
   const ts = points.map((p) => new Date(p.date).getTime());
   const vals = points.map((p) => p.median_90);
@@ -32,34 +30,48 @@ function Sparkline({ points }: { points: { date: string; median_90: number }[] }
   const d = points
     .map((p, i) => `${i === 0 ? "M" : "L"}${x(ts[i]).toFixed(1)},${y(vals[i]).toFixed(1)}`)
     .join("");
-  const last = points[points.length - 1];
   const first = points[0];
-  const change = last.median_90 - first.median_90;
+  const last = points[points.length - 1];
+  const month = (iso: string) =>
+    new Date(iso).toLocaleDateString("en-AU", { month: "short", year: "numeric", timeZone: "UTC" });
 
   return (
-    <figure className="enter enter-4 rounded-2xl border border-hairline bg-surface p-5">
-      <figcaption className="flex items-baseline justify-between gap-2 text-sm text-ink-2">
-        <span>Median time to process 90% of applications</span>
+    <figure className="enter enter-2 card m-0 p-5 sm:p-6">
+      <figcaption className="flex items-baseline justify-between gap-3">
+        <span className="font-display text-lg font-semibold">Typical 90% wait, all visas</span>
+        <span className="font-display text-[22px] font-bold whitespace-nowrap">
+          {last.median_90} days
+        </span>
       </figcaption>
       <svg
         viewBox={`0 0 ${w} ${h}`}
-        className="mt-3 w-full"
+        className="mt-3.5 block w-full"
         role="img"
-        aria-label={`Median processing time trend, currently ${last.median_90} days`}
+        aria-label={`Median time to process 90% of applications, ${month(first.date)} to ${month(
+          last.date
+        )}, now ${last.median_90} days`}
       >
-        <path d={d} fill="none" stroke="var(--series-1)" strokeWidth="2" strokeLinecap="round" />
-        <circle cx={x(ts[ts.length - 1])} cy={y(last.median_90)} r="4" fill="var(--series-1)" />
+        <path d={`M0,50H${w}M0,100H${w}M0,150H${w}`} stroke="var(--hairline)" />
+        <path
+          d={d}
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="3"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        <circle
+          cx={x(ts[ts.length - 1])}
+          cy={y(last.median_90)}
+          r="6"
+          fill="var(--gold)"
+          stroke="var(--accent)"
+          strokeWidth="2"
+        />
       </svg>
-      <p className="mt-2 flex items-baseline justify-between font-mono text-sm tabular-nums">
-        {change !== 0 ? (
-          <DeltaBadge days={change} baselineAt={first.date} className="text-xs" />
-        ) : (
-          <span />
-        )}
-        <span className="text-ink">
-          {last.median_90} days
-          <span className="ml-2 text-ink-3">as of {formatDate(last.date)}</span>
-        </span>
+      <p className="mt-2 flex justify-between text-xs font-semibold text-ink-3">
+        <span>{month(first.date)}</span>
+        <span>{month(last.date)}</span>
       </p>
     </figure>
   );
@@ -67,179 +79,175 @@ function Sparkline({ points }: { points: { date: string; median_90: number }[] }
 
 export default function Home() {
   const kpis = getKpis();
-  const categories = getCategories();
-  const comparison = new Map(getCategoryComparison().map((c) => [c.category_id, c]));
-  const visas = getAllVisas();
+  const comparison = getCategoryComparison();
   const trend = getOverallTrend();
   const movers = getMovers(5);
+  const distribution = getDistribution();
 
-  const popular = POPULAR_CODES.flatMap((code) => {
+  const featured: FeaturedVisaData[] = POPULAR_CODES.flatMap((code) => {
     const visa = getVisaByCode(code);
     if (!visa) return [];
     const times = getLatestTimesForVisa(visa.id);
     if (!times.length) return [];
     const p90s = times.map((t) => t.percent_90);
-    return [{ visa, min: Math.min(...p90s), max: Math.max(...p90s) }];
+    return [
+      {
+        code,
+        name: visaTitle(visa.name),
+        category: visa.category_name,
+        img: categoryArt(visa.category_slug).src,
+        streams: times.length,
+        p50: Math.min(...times.map((t) => t.percent_50)),
+        lo90: Math.min(...p90s),
+        hi90: Math.max(...p90s),
+      },
+    ];
   });
 
+  const catMax = Math.max(...comparison.map((c) => c.median_90), 1);
+  const distMax = Math.max(...distribution.map((b) => b.count), 1);
+  const streams = distribution.reduce((s, b) => s + b.count, 0);
+
   return (
-    <div className="space-y-16">
-      <section className="grid items-center gap-10 lg:grid-cols-[1fr_minmax(0,440px)]">
-        <div className="space-y-6">
-          <h1 className="enter max-w-xl text-4xl font-semibold tracking-tight text-ink md:text-5xl">
-            How long will your{" "}
-            <span className="text-accent-text">Australian visa</span> take?
-          </h1>
-          <p className="enter enter-2 max-w-lg text-lg leading-relaxed text-ink-2">
-            Current and historical processing times for {kpis.trackedVisas}{" "}
-            visa subclasses, collected daily from the Department of Home
-            Affairs.
-          </p>
-          <div className="enter enter-3">
-            <SearchBox
-              visas={visas.map((v) => ({
-                code: v.code,
-                name: v.name,
-                category_name: v.category_name,
-              }))}
-            />
-          </div>
-        </div>
-        <Sparkline points={trend} />
-      </section>
+    <div className="space-y-4">
+      <h1 className="sr-only">
+        Australian visa processing times for {kpis.trackedVisas} subclasses
+      </h1>
+      <FeaturedVisa
+        visas={featured}
+        initial={featured[0]?.code ?? ""}
+        today={new Date().toISOString().slice(0, 10)}
+      />
 
-      <section aria-label="Key figures" className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline sm:grid-cols-4">
-        {[
-          { label: "Visas tracked", value: String(kpis.trackedVisas) },
-          { label: "Streams tracked", value: String(kpis.trackedStreams) },
-          {
-            label: "Median wait, 90% processed",
-            value: formatDays(kpis.medianDays),
-          },
-          {
-            label: "Last updated",
-            value: kpis.lastUpdated ? formatDate(kpis.lastUpdated) : "n/a",
-          },
-        ].map((s) => (
-          <div key={s.label} className="bg-surface p-5">
-            <p className="font-mono text-xl text-ink tabular-nums">{s.value}</p>
-            <p className="mt-1 text-sm text-ink-2">{s.label}</p>
-          </div>
-        ))}
-      </section>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <TrendPanel points={trend} />
 
-      <section>
-        <h2 className="text-2xl font-semibold tracking-tight text-ink">
-          Browse by category
-        </h2>
-        <ul className="mt-6 divide-y divide-hairline border-y border-hairline">
-          {categories.map((c) => {
-            const stat = comparison.get(c.id);
-            return (
-              <li key={c.id}>
+        <section aria-labelledby="by-category" className="enter enter-3 card p-5 sm:p-6">
+          <h2 id="by-category" className="font-display text-lg font-semibold">
+            By category{" "}
+            <span className="font-sans text-xs font-medium text-ink-3">
+              · gold bar 50%, green bar 90% decided
+            </span>
+          </h2>
+          <ul className="mt-1">
+            {comparison.map((c) => (
+              <li key={c.category_id}>
                 <Link
                   href={`/categories/${c.slug}`}
-                  className="group flex flex-col gap-1 py-5 transition-colors sm:flex-row sm:items-center sm:gap-6"
+                  className="group mt-3 grid grid-cols-[34px_1fr] items-center gap-2.5 rounded-xl"
                 >
-                  <div className="flex-1">
-                    <p className="font-medium text-ink group-hover:text-accent-text">
-                      {c.name}
-                    </p>
-                    <p className="mt-0.5 text-sm text-ink-2">{c.description}</p>
-                  </div>
-                  <div className="flex items-center gap-6 text-sm">
-                    <span className="text-ink-3">{c.visa_count} visas</span>
-                    {stat && (
-                      <span className="font-mono text-ink-2 tabular-nums">
-                        typ. {formatDays(stat.median_90)}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={categoryArt(c.slug).src}
+                    alt=""
+                    width={34}
+                    height={34}
+                    className="size-[34px] object-contain transition-transform group-hover:-rotate-6"
+                  />
+                  <span>
+                    <span className="flex justify-between gap-2 text-[13px] font-semibold">
+                      <span className="group-hover:text-accent-text">{c.category}</span>
+                      <span className="text-ink-3">
+                        {c.median_50}d · <span className="text-ink">{c.median_90}d</span>
                       </span>
-                    )}
-                    <ArrowRightIcon
-                      size={16}
-                      aria-hidden
-                      className="text-ink-3 transition-transform group-hover:translate-x-0.5 group-hover:text-accent-text"
-                    />
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {movers.length > 0 && (
-        <section>
-          <h2 className="text-2xl font-semibold tracking-tight text-ink">
-            Moving right now
-          </h2>
-          <p className="mt-1 max-w-lg text-sm text-ink-2">
-            Largest changes in the time to process 90% of applications since
-            the previous measurement.
-          </p>
-          <ul className="mt-6 divide-y divide-hairline border-y border-hairline">
-            {movers.map((m) => (
-              <li key={`${m.visa_type_id}-${m.visa_stream_id ?? "base"}`}>
-                <Link
-                  href={`/visa/${m.code}${m.visa_stream_id ? `/stream/${m.visa_stream_id}` : ""}`}
-                  className="group flex items-center gap-4 py-3.5 text-sm"
-                >
-                  <span className="w-10 shrink-0 font-mono text-ink-3 tabular-nums">
-                    {m.code}
+                    </span>
+                    <span className="relative mt-1.5 block h-2 rounded-full bg-soft" aria-hidden>
+                      <span
+                        className="absolute inset-y-0 left-0 rounded-full bg-accent"
+                        style={{ width: `${(c.median_90 / catMax) * 100}%` }}
+                      />
+                      <span
+                        className="absolute inset-y-0 left-0 rounded-full bg-gold"
+                        style={{ width: `${(c.median_50 / catMax) * 100}%` }}
+                      />
+                    </span>
                   </span>
-                  <span className="flex-1 truncate text-ink group-hover:text-accent-text">
-                    {m.visa_name}
-                    {m.stream_name && (
-                      <span className="text-ink-3"> ({m.stream_name})</span>
-                    )}
-                  </span>
-                  <span className="hidden font-mono text-ink-2 tabular-nums sm:inline">
-                    now {m.percent_90}d
-                  </span>
-                  <DeltaBadge days={m.d90} baselineAt={m.baseline_at} />
                 </Link>
               </li>
             ))}
           </ul>
         </section>
+      </div>
+
+      {movers.length > 0 && (
+        <section aria-labelledby="movers" className="enter enter-4 card px-5 pt-5 pb-2 sm:px-6">
+          <h2 id="movers" className="font-display text-lg font-semibold">
+            Moving right now{" "}
+            <span className="font-sans text-xs font-medium text-ink-3">
+              · largest changes in the 90% figure since the previous measurement
+            </span>
+          </h2>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[620px] border-collapse text-[13px]">
+              <thead>
+                <tr className="text-left text-[11px] tracking-wider text-ink-3 uppercase">
+                  <th className="py-2 font-semibold">Code</th>
+                  <th className="py-2 font-semibold">Visa and stream</th>
+                  <th className="py-2 text-right font-semibold">Now</th>
+                  <th className="py-2 text-right font-semibold">Change</th>
+                  <th className="py-2 text-right font-semibold">Since</th>
+                </tr>
+              </thead>
+              <tbody>
+                {movers.map((m) => {
+                  const slower = m.d90 > 0;
+                  const href = `/visa/${m.code}${m.visa_stream_id ? `/stream/${m.visa_stream_id}` : ""}`;
+                  return (
+                    <tr key={`${m.visa_type_id}-${m.visa_stream_id ?? "base"}`} className="border-t border-hairline">
+                      <td className="py-3 font-bold">{m.code}</td>
+                      <td className="py-3 pr-3">
+                        <Link href={href} className="hover:text-accent-text">
+                          {m.visa_name}
+                          {m.stream_name && <span className="text-ink-3"> · {m.stream_name}</span>}
+                        </Link>
+                      </td>
+                      <td className="py-3 text-right whitespace-nowrap">{m.percent_90} days</td>
+                      <td
+                        className={`py-3 text-right font-bold whitespace-nowrap ${slower ? "text-bad" : "text-good"}`}
+                      >
+                        {slower ? "▲" : "▼"} {Math.abs(m.d90)} days {slower ? "slower" : "faster"}
+                      </td>
+                      <td className="py-3 text-right whitespace-nowrap text-ink-3">
+                        {formatDate(m.baseline_at)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
 
-      <section>
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-2xl font-semibold tracking-tight text-ink">
-            Frequently checked visas
+      <section aria-labelledby="distribution" className="card p-5 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="distribution" className="font-display text-lg font-semibold">
+            How long the {streams} streams take
           </h2>
-          <Link
-            href="/analytics"
-            className="text-sm text-accent-text underline-offset-2 hover:underline"
-          >
-            See all analytics
+          <Link href="/analytics" className="text-sm font-semibold text-accent-text hover:underline">
+            All analytics
           </Link>
         </div>
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {popular.map(({ visa, min, max }) => (
-            <Link
-              key={visa.code}
-              href={`/visa/${visa.code}`}
-              className="group rounded-xl border border-hairline bg-surface p-4 transition-colors hover:border-accent"
-            >
-              <p className="font-mono text-xs text-ink-3 tabular-nums">
-                Subclass {visa.code}
-              </p>
-              <p className="mt-1 font-medium text-ink group-hover:text-accent-text">
-                {visa.name}
-              </p>
-              <p className="mt-3 text-sm text-ink-2">
-                90% within{" "}
-                <span className="font-mono tabular-nums">
-                  {min === max
-                    ? formatDays(max)
-                    : `${formatDays(min)} to ${formatDays(max)}`}
-                </span>
-              </p>
-            </Link>
+        <div className="mt-4 grid grid-cols-3 items-end gap-2.5 sm:grid-cols-6">
+          {distribution.map((b) => (
+            <div key={b.range}>
+              <div className="flex h-[120px] items-end" aria-hidden>
+                <span
+                  className="block w-full rounded-t-lg rounded-b-[3px] bg-accent"
+                  style={{ height: `${Math.max((b.count / distMax) * 100, 3)}%` }}
+                />
+              </div>
+              <p className="mt-2 font-display text-lg font-bold">{b.count}</p>
+              <p className="text-xs text-ink-3">{b.range.replace("-", "–")}</p>
+            </div>
           ))}
         </div>
       </section>
+
+      <p className="pt-2 text-sm text-ink-3">
+        Typical wait for 90% of applications across all {kpis.trackedVisas} visas:{" "}
+        <b className="text-ink">{formatDays(kpis.medianDays)}</b>.
+      </p>
     </div>
   );
 }

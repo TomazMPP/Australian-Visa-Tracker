@@ -21,8 +21,8 @@ export default function OgImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#f9f9f7",
-          color: "#0b0b0b",
+          background: "#f4efe4",
+          color: "#1d2a22",
           padding: 72,
           fontSize: 28,
         }}
@@ -33,7 +33,7 @@ export default function OgImage() {
               display: "flex",
               width: 44,
               height: 44,
-              background: "#2a78d6",
+              background: "#2f6b52",
               borderRadius: 10,
             }}
           />
@@ -46,20 +46,20 @@ export default function OgImage() {
           <div style={{ display: "flex", fontSize: 64, fontWeight: 700, lineHeight: 1.1 }}>
             How long will your Australian visa take?
           </div>
-          <div style={{ display: "flex", fontSize: 30, color: "#52514e" }}>
+          <div style={{ display: "flex", fontSize: 30, color: "#4a5547" }}>
             {`Daily processing times for ${kpis.trackedVisas} subclasses, with history`}
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 56, color: "#52514e", fontSize: 26 }}>
+        <div style={{ display: "flex", gap: 56, color: "#4a5547", fontSize: 26 }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", color: "#0b0b0b", fontSize: 40, fontWeight: 700 }}>
+            <div style={{ display: "flex", color: "#1d2a22", fontSize: 40, fontWeight: 700 }}>
               {formatDays(kpis.medianDays)}
             </div>
             <div style={{ display: "flex" }}>median wait, 90% processed</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", color: "#0b0b0b", fontSize: 40, fontWeight: 700 }}>
+            <div style={{ display: "flex", color: "#1d2a22", fontSize: 40, fontWeight: 700 }}>
               {`${kpis.trackedStreams}`}
             </div>
             <div style={{ display: "flex" }}>visa streams tracked</div>

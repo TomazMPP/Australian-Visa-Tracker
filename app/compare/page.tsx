@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ComparePicker from "@/components/ComparePicker";
-import RangeBar from "@/components/RangeBar";
-import TrendsChart from "@/components/charts/TrendsChart";
-import { formatDate, formatDays, isStale } from "@/lib/format";
-import { getAllLatest, getHistory, type LatestCombo } from "@/lib/queries";
+import CompareHistoryChart, { type CompareHistoryDatum } from "@/components/CompareHistoryChart";
+import { categoryArt } from "@/lib/categoryArt";
+import { formatDate, formatDays, isStale, visaTitle } from "@/lib/format";
+import { getAllLatest, getHistory, getVisaByCode, type LatestCombo } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -22,12 +22,26 @@ const SUGGESTIONS: { label: string; href: string }[] = [
   { label: "820 vs 309", href: "/compare?v=820&v=309" },
 ];
 
+/** One colour per slot, from the shared chart series. */
+const COLORS = ["var(--series-1)", "var(--series-2)", "var(--series-4)"];
+
+const PERCENTILES = [
+  { label: "25% decided within", key: "percent_25" },
+  { label: "50% decided within", key: "percent_50" },
+  { label: "75% decided within", key: "percent_75" },
+  { label: "90% decided within", key: "percent_90" },
+] as const;
+
 function comboValue(c: LatestCombo): string {
   return c.visa_stream_id ? `${c.code}:${c.visa_stream_id}` : c.code;
 }
 
 function comboLabel(c: LatestCombo): string {
   return `${c.code} ${c.visa_name}${c.stream_name ? ` (${c.stream_name})` : ""}`;
+}
+
+function chipLabel(c: LatestCombo): string {
+  return `${c.code} ${c.stream_name ?? visaTitle(c.visa_name)}`;
 }
 
 export default async function ComparePage({
@@ -48,105 +62,150 @@ export default async function ComparePage({
     .filter((c): c is LatestCombo => Boolean(c));
   const unique = [...new Map(picked.map((c) => [comboValue(c), c])).values()];
 
-  const scaleMax = Math.max(...unique.map((c) => c.percent_90), 1) * 1.05;
-
-  const histories = unique.map((c) => ({
+  const chosen = unique.map((c, i) => ({
     combo: c,
-    label: comboLabel(c),
-    points: getHistory(c.visa_type_id, c.visa_stream_id),
+    value: comboValue(c),
+    color: COLORS[i],
+    img: categoryArt(getVisaByCode(c.code)?.category_slug ?? "other").src,
   }));
 
+  const scaleMax = Math.round(Math.max(...unique.map((c) => c.percent_90), 1) * 1.05);
+  const pct = (d: number) => `${Math.min(100, (d / scaleMax) * 100)}%`;
+
+  // History: one series per pick, keyed s0..s2, merged on collection time.
   const byTs = new Map<number, Record<string, number>>();
-  for (const h of histories) {
-    for (const p of h.points) {
+  chosen.forEach((ch, i) => {
+    for (const p of getHistory(ch.combo.visa_type_id, ch.combo.visa_stream_id)) {
       const ts = new Date(p.collected_at).getTime();
       const row = byTs.get(ts) ?? {};
-      row[h.label] = p.percent_90;
+      row[`s${i}`] = p.percent_90;
       byTs.set(ts, row);
     }
-  }
+  });
   const chartData = [...byTs.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([ts, rest]) => ({ ts, ...rest })) as ({ ts: number } & Record<
-    string,
-    number
-  >)[];
+    .map(([ts, rest]) => ({ ts, ...rest })) as CompareHistoryDatum[];
 
   return (
-    <div className="space-y-10">
-      <header className="max-w-2xl space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight text-ink md:text-4xl">
-          Compare visas
-        </h1>
-        <p className="text-lg leading-relaxed text-ink-2">
-          Put up to three visa streams side by side. Selections live in the
-          link, so you can share a comparison.
-        </p>
-      </header>
+    <div className="space-y-4">
+      <nav aria-label="Breadcrumb" className="text-[13px] text-ink-3">
+        <Link href="/" className="hover:text-ink">
+          Home
+        </Link>{" "}
+        <span aria-hidden>›</span> <span className="font-semibold text-ink">Compare</span>
+      </nav>
 
-      <ComparePicker
-        options={all.map((c) => ({
-          value: comboValue(c),
-          label: comboLabel(c),
-          category: c.category_name,
-        }))}
-        selected={unique.map(comboValue)}
-      />
-
-      {unique.length === 0 && (
-        <div className="rounded-2xl border border-hairline bg-surface px-6 py-10 text-center">
-          <p className="text-ink-2">
-            Choose visas above, or start from a common comparison:
+      <section className="enter card-raised relative overflow-hidden p-5 sm:p-7">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/thiings/suitcase.webp"
+          alt=""
+          width={118}
+          height={118}
+          className="absolute top-4 right-7 hidden size-[118px] object-contain sm:block"
+        />
+        <div className="sm:pr-[150px]">
+          <h1 className="font-display text-4xl leading-none font-bold tracking-tight sm:text-5xl">
+            Compare visas
+          </h1>
+          <p className="mt-3 max-w-[56ch] leading-relaxed text-ink-3">
+            Put up to three visa streams side by side. Selections live in the link, so you can share
+            a comparison.
           </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {SUGGESTIONS.map((s) => (
-              <Link
-                key={s.href}
-                href={s.href}
-                className="rounded-lg border border-hairline px-3 py-1.5 text-sm text-accent-text transition-colors hover:border-accent"
-              >
-                {s.label}
-              </Link>
-            ))}
-          </div>
+        </div>
+        <div className="mt-5">
+          <ComparePicker
+            options={all.map((c) => ({
+              value: comboValue(c),
+              label: comboLabel(c),
+              category: c.category_name,
+            }))}
+            picked={chosen.map((ch) => ({
+              value: ch.value,
+              label: chipLabel(ch.combo),
+              color: ch.color,
+            }))}
+          />
+        </div>
+        <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[13px] text-ink-3">
+          Common comparisons:
+          {SUGGESTIONS.map((s) => (
+            <Link key={s.href} href={s.href} className="font-semibold text-accent-text hover:underline">
+              {s.label}
+            </Link>
+          ))}
+        </p>
+      </section>
+
+      {chosen.length === 0 && (
+        <div className="card px-6 py-10 text-center text-ink-2">
+          Choose a visa above, or start from one of the common comparisons.
         </div>
       )}
 
-      {unique.length > 0 && (
-        <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {unique.map((c) => (
+      {chosen.length > 0 && (
+        <section aria-label="Selected visas" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {chosen.map(({ combo: c, value, color, img }) => (
             <article
-              key={comboValue(c)}
-              className="space-y-4 rounded-2xl border border-hairline bg-surface p-5"
+              key={value}
+              className="relative rounded-[22px] bg-surface p-5 sm:p-[22px]"
+              style={{ boxShadow: `var(--shadow-1), inset 0 3px 0 ${color}` }}
             >
-              <div>
-                <p className="font-mono text-xs text-ink-3 tabular-nums">
-                  Subclass {c.code}
-                </p>
-                <h2 className="mt-0.5 font-medium text-ink">
-                  <Link
-                    href={`/visa/${c.code}${c.visa_stream_id ? `/stream/${c.visa_stream_id}` : ""}`}
-                    className="hover:text-accent-text"
-                  >
-                    {c.visa_name}
-                    {c.stream_name && (
-                      <span className="text-ink-2"> ({c.stream_name})</span>
-                    )}
-                  </Link>
-                </h2>
-              </div>
-              <p className="font-mono text-2xl text-ink tabular-nums">
-                {formatDays(c.percent_90)}
-                <span className="ml-2 text-sm text-ink-3">for 90%</span>
-              </p>
-              <RangeBar
-                p25={c.percent_25}
-                p50={c.percent_50}
-                p75={c.percent_75}
-                p90={c.percent_90}
-                max={scaleMax}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={img}
+                alt=""
+                width={64}
+                height={64}
+                className="absolute top-3 right-3.5 size-16 object-contain"
               />
-              <p className={`text-xs ${isStale(c.collected_at) ? "italic text-ink-3" : "text-ink-3"}`}>
+              <p className="text-xs font-bold tracking-wide text-accent-text uppercase">
+                Subclass {c.code}
+              </p>
+              <h2 className="mt-1 pr-[70px] font-display text-[21px] leading-[1.1] font-bold tracking-tight">
+                <Link
+                  href={`/visa/${c.code}${c.visa_stream_id ? `/stream/${c.visa_stream_id}` : ""}`}
+                  className="hover:text-accent-text"
+                >
+                  {visaTitle(c.visa_name)}
+                </Link>
+              </h2>
+              <p className="mt-1 text-[13px] text-ink-3">
+                {c.stream_name ? `${c.stream_name} stream` : "Single stream"}
+              </p>
+              <p className="mt-4 font-display text-4xl font-bold tracking-tight">
+                {formatDays(c.percent_90)}
+              </p>
+              <p className="text-[13px] text-ink-3">until 9 in 10 are decided</p>
+
+              <div
+                className="relative mt-4 h-5"
+                role="img"
+                aria-label={`Half of applications within ${c.percent_50} days, 90% within ${c.percent_90} days`}
+              >
+                <span className="absolute inset-x-0 top-2 h-1 rounded-full bg-soft" />
+                {c.percent_25 !== null && c.percent_75 !== null && (
+                  <span
+                    className="absolute top-[3px] h-3.5 rounded-[5px] bg-gold/55"
+                    style={{
+                      left: pct(c.percent_25),
+                      width: `calc(${pct(c.percent_75)} - ${pct(c.percent_25)})`,
+                    }}
+                  />
+                )}
+                <span
+                  className="absolute top-0 h-5 w-[3px] -translate-x-1/2 rounded-sm bg-ink"
+                  style={{ left: pct(c.percent_50) }}
+                />
+                <span
+                  className="absolute top-1 size-3 -translate-x-1/2 rounded-full ring-3 ring-surface"
+                  style={{ left: pct(c.percent_90), background: color }}
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-ink-3">
+                Same scale on every card, 0 to {scaleMax} days
+              </p>
+              <p className={`mt-3.5 text-xs text-ink-3 ${isStale(c.collected_at) ? "italic" : ""}`}>
                 Measured {formatDate(c.collected_at)}
               </p>
             </article>
@@ -154,19 +213,77 @@ export default async function ComparePage({
         </section>
       )}
 
-      {unique.length > 1 && chartData.length > 1 && (
-        <section className="space-y-4">
-          <div className="max-w-2xl">
-            <h2 className="text-xl font-semibold tracking-tight text-ink">
-              History, side by side
-            </h2>
-            <p className="mt-1 text-sm text-ink-2">
-              Days until 90% of applications are processed, per collection
-              date.
-            </p>
+      {chosen.length > 0 && (
+        <section aria-labelledby="head-to-head" className="card px-5 pt-5 pb-2.5 sm:px-[22px]">
+          <h2 id="head-to-head" className="font-display text-lg font-semibold">
+            Head to head{" "}
+            <span className="font-sans text-xs font-medium text-ink-3">
+              · gold marks the fastest at each point
+            </span>
+          </h2>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[560px] border-collapse text-sm">
+              <thead>
+                <tr className="text-[11px] tracking-wider text-ink-3 uppercase">
+                  <th scope="col" className="w-[180px] py-2 text-left font-semibold">
+                    Share decided
+                  </th>
+                  {chosen.map((ch) => (
+                    <th key={ch.value} scope="col" className="py-2 text-right font-semibold">
+                      {chipLabel(ch.combo)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {PERCENTILES.map((p) => {
+                  const vals = chosen.map((ch) => ch.combo[p.key]);
+                  const known = vals.filter((x): x is number => x !== null);
+                  const min = known.length ? Math.min(...known) : null;
+                  return (
+                    <tr key={p.key} className="border-t border-hairline">
+                      <th scope="row" className="py-2.5 text-left font-semibold">
+                        {p.label}
+                      </th>
+                      {vals.map((x, i) => {
+                        const best = x !== null && x === min && chosen.length > 1;
+                        return (
+                          <td key={chosen[i].value} className="py-2.5 text-right">
+                            <span
+                              className={`rounded-[7px] px-2 py-1 ${best ? "bg-gold/30 font-bold" : "font-medium"}`}
+                            >
+                              {x === null ? "n/a" : formatDays(x)}
+                              {best && <span className="sr-only"> (fastest)</span>}
+                            </span>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-          <TrendsChart data={chartData} categories={histories.map((h) => h.label)} />
         </section>
+      )}
+
+      {chosen.length > 0 && chartData.length > 1 && (
+        <figure className="card m-0 p-5 sm:p-[22px]">
+          <figcaption>
+            <span className="block font-display text-lg font-semibold">History, side by side</span>
+            <span className="mt-0.5 block text-[13px] text-ink-3">
+              Days until 90% of applications are decided, per collection date.
+            </span>
+          </figcaption>
+          <CompareHistoryChart
+            data={chartData}
+            series={chosen.map((ch, i) => ({
+              key: `s${i}`,
+              label: chipLabel(ch.combo),
+              color: ch.color,
+            }))}
+          />
+        </figure>
       )}
     </div>
   );

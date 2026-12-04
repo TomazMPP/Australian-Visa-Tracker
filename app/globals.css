@@ -1,83 +1,112 @@
 @import "tailwindcss";
 
 /*
- * Theme tokens. Light is the default; dark applies via the OS preference
- * (unless the user pinned light) or an explicit data-theme="dark" set by
- * the header toggle. Chart series/chrome values follow the validated
- * reference dataviz palette so UI and charts share one system.
+ * Theme tokens: "Green and gold". Eucalyptus green carries the data, wattle
+ * gold marks the current selection, on warm sand neutrals. Light is the
+ * default; dark applies via the OS preference (unless the user pinned light)
+ * or an explicit data-theme="dark" set by the header toggle. Chart series
+ * follow the same palette so UI and charts share one system.
  */
 :root {
   color-scheme: light;
-  --page: #f9f9f7;
-  --surface: #fcfcfb;
-  --ink: #0b0b0b;
-  --ink-2: #52514e;
-  --ink-3: #898781;
-  --hairline: #e1e0d9;
-  --baseline: #c3c2b7;
-  --ring: rgba(11, 11, 11, 0.1);
-  --accent: #2a78d6;
-  --accent-text: #1c5cab;
-  --good-text: #006300;
-  --bad-text: #d03b3b;
-  --warn: #fab219;
+  --page: #f4efe4;
+  --surface: #fffcf5;
+  --soft: #ece5d4;
+  --ink: #1d2a22;
+  --ink-2: #4a5547;
+  --ink-3: #6a7062;
+  --hairline: rgba(40, 30, 15, 0.09);
+  --baseline: rgba(40, 30, 15, 0.16);
+  --ring: rgba(40, 30, 15, 0.08);
+  --accent: #2f6b52;
+  --accent-text: #2a6049;
+  --gold: #e9a825;
+  --good-text: #2e7d4f;
+  --bad-text: #b4441f;
+  --warn: #e9a825;
 
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --series-5: #e87ba4;
+  --side: #183a2c;
+  --side-fg: #f3ecd9;
+  --side-muted: #b9c6b3;
+  --sel-bg: rgba(233, 168, 37, 0.2);
+  --sel-fg: #f7d27c;
+
+  --shadow-1: 0 1px 1px rgba(40, 30, 15, 0.04), 0 2px 4px -1px rgba(40, 30, 15, 0.05),
+    0 0 0 1px rgba(40, 30, 15, 0.08);
+  --shadow-3: 0 1px 1px rgba(40, 30, 15, 0.04), 0 18px 40px -18px rgba(40, 30, 15, 0.25),
+    0 0 0 1px rgba(40, 30, 15, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  --series-1: #2f6b52;
+  --series-2: #e9a825;
+  --series-3: #b4441f;
+  --series-4: #1d6f80;
+  --series-5: #8a6a3d;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --page: #0d0d0d;
-    --surface: #1a1a19;
-    --ink: #ffffff;
-    --ink-2: #c3c2b7;
-    --ink-3: #898781;
-    --hairline: #2c2c2a;
-    --baseline: #383835;
+    --page: #0f1a15;
+    --surface: #16241d;
+    --soft: #213429;
+    --ink: #eef0e6;
+    --ink-2: #c4ccbf;
+    --ink-3: #9aa595;
+    --hairline: rgba(255, 255, 255, 0.08);
+    --baseline: rgba(255, 255, 255, 0.16);
     --ring: rgba(255, 255, 255, 0.1);
-    --accent: #3987e5;
-    --accent-text: #6da7ec;
-    --good-text: #0ca30c;
-    --bad-text: #e66767;
-
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --series-3: #199e70;
-    --series-4: #c98500;
-    --series-5: #d55181;
+    --accent: #5fae8a;
+    --accent-text: #7cc4a1;
+    --gold: #f2b632;
+    --good-text: #6cc58f;
+    --bad-text: #ef8a66;
+    --side: #0a1510;
+    --side-fg: #eef0e6;
+    --side-muted: #9fb09b;
+    --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --shadow-3: 0 18px 40px -18px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --series-1: #5fae8a;
+    --series-2: #f2b632;
+    --series-3: #ef8a66;
+    --series-4: #4fb3c6;
+    --series-5: #c7a473;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0d0d0d;
-  --surface: #1a1a19;
-  --ink: #ffffff;
-  --ink-2: #c3c2b7;
-  --ink-3: #898781;
-  --hairline: #2c2c2a;
-  --baseline: #383835;
+  --page: #0f1a15;
+  --surface: #16241d;
+  --soft: #213429;
+  --ink: #eef0e6;
+  --ink-2: #c4ccbf;
+  --ink-3: #9aa595;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --baseline: rgba(255, 255, 255, 0.16);
   --ring: rgba(255, 255, 255, 0.1);
-  --accent: #3987e5;
-  --accent-text: #6da7ec;
-  --good-text: #0ca30c;
-  --bad-text: #e66767;
-
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --series-5: #d55181;
+  --accent: #5fae8a;
+  --accent-text: #7cc4a1;
+  --gold: #f2b632;
+  --good-text: #6cc58f;
+  --bad-text: #ef8a66;
+  --side: #0a1510;
+  --side-fg: #eef0e6;
+  --side-muted: #9fb09b;
+  --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-3: 0 18px 40px -18px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --series-1: #5fae8a;
+  --series-2: #f2b632;
+  --series-3: #ef8a66;
+  --series-4: #4fb3c6;
+  --series-5: #c7a473;
 }
 
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
+  --color-soft: var(--soft);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
@@ -86,21 +115,47 @@
   --color-ring-soft: var(--ring);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
+  --color-gold: var(--gold);
   --color-good: var(--good-text);
   --color-bad: var(--bad-text);
-  --font-sans: var(--font-geist), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-side: var(--side);
+  --color-side-fg: var(--side-fg);
+  --color-side-muted: var(--side-muted);
+  --color-sel-bg: var(--sel-bg);
+  --color-sel-fg: var(--sel-fg);
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-figtree), sans-serif;
+  /* Numbers use the body face with tabular figures, not a monospace. */
+  --font-mono: var(--font-figtree), system-ui, sans-serif;
+}
+
+/* Elevated panel: ring + layered shadow instead of a grey border. */
+@utility card {
+  background: var(--surface);
+  border-radius: 22px;
+  box-shadow: var(--shadow-1);
+}
+@utility card-raised {
+  background: var(--surface);
+  border-radius: 22px;
+  box-shadow: var(--shadow-3);
 }
 
 body {
   background: var(--page);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--accent) 25%, transparent);
+  background: color-mix(in oklab, var(--gold) 40%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 /* Entrance motion: hero elements fade up once on load, staggered. */

@@ -22,8 +22,8 @@ export default function OgImage({ params }: { params: { code: string } }) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#f9f9f7",
-          color: "#0b0b0b",
+          background: "#f4efe4",
+          color: "#1d2a22",
           padding: 72,
           fontSize: 28,
         }}
@@ -34,7 +34,7 @@ export default function OgImage({ params }: { params: { code: string } }) {
               display: "flex",
               width: 44,
               height: 44,
-              background: "#2a78d6",
+              background: "#2f6b52",
               borderRadius: 10,
             }}
           />
@@ -44,7 +44,7 @@ export default function OgImage({ params }: { params: { code: string } }) {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ display: "flex", color: "#52514e", fontSize: 30 }}>
+          <div style={{ display: "flex", color: "#4a5547", fontSize: 30 }}>
             {`Subclass ${params.code}`}
           </div>
           <div style={{ display: "flex", fontSize: 60, fontWeight: 700, lineHeight: 1.1 }}>
@@ -53,22 +53,22 @@ export default function OgImage({ params }: { params: { code: string } }) {
         </div>
 
         {primary ? (
-          <div style={{ display: "flex", gap: 56, color: "#52514e", fontSize: 26 }}>
+          <div style={{ display: "flex", gap: 56, color: "#4a5547", fontSize: 26 }}>
             <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", color: "#0b0b0b", fontSize: 44, fontWeight: 700 }}>
+              <div style={{ display: "flex", color: "#1d2a22", fontSize: 44, fontWeight: 700 }}>
                 {formatDays(primary.percent_50)}
               </div>
               <div style={{ display: "flex" }}>half of applications</div>
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", color: "#0b0b0b", fontSize: 44, fontWeight: 700 }}>
+              <div style={{ display: "flex", color: "#1d2a22", fontSize: 44, fontWeight: 700 }}>
                 {formatDays(primary.percent_90)}
               </div>
               <div style={{ display: "flex" }}>9 in 10 applications</div>
             </div>
             {latest.length > 1 ? (
               <div style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ display: "flex", color: "#0b0b0b", fontSize: 44, fontWeight: 700 }}>
+                <div style={{ display: "flex", color: "#1d2a22", fontSize: 44, fontWeight: 700 }}>
                   {`${latest.length}`}
                 </div>
                 <div style={{ display: "flex" }}>streams tracked</div>
@@ -76,7 +76,7 @@ export default function OgImage({ params }: { params: { code: string } }) {
             ) : null}
           </div>
         ) : (
-          <div style={{ display: "flex", color: "#52514e" }}>
+          <div style={{ display: "flex", color: "#4a5547" }}>
             Current and historical processing times, updated daily
           </div>
         )}

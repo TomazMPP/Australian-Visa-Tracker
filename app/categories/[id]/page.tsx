@@ -2,10 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr";
-import DeltaBadge from "@/components/DeltaBadge";
+import CategoryStreamTable, { type CategoryStreamRow } from "@/components/CategoryStreamTable";
 import JsonLd from "@/components/JsonLd";
-import { formatDate, isStale } from "@/lib/format";
-import { getCategory, getDeltas, getLatestTimesForCategory } from "@/lib/queries";
+import { categoryArt } from "@/lib/categoryArt";
+import { formatDate, formatDays, isStale, visaTitle } from "@/lib/format";
+import {
+  getCategory,
+  getCategoryComparison,
+  getDeltas,
+  getLatestTimesForCategory,
+} from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -27,14 +33,53 @@ export default async function CategoryPage({ params }: Props) {
   const category = getCategory(id);
   if (!category) notFound();
 
-  const rows = getLatestTimesForCategory(category.id);
-  const anyStale = rows.some((r) => isStale(r.collected_at));
+  const latest = getLatestTimesForCategory(category.id);
   const deltas = new Map(
     getDeltas().map((d) => [`${d.visa_type_id}-${d.visa_stream_id ?? "base"}`, d])
   );
+  const stat = getCategoryComparison().find((c) => c.category_id === category.id);
+  const art = categoryArt(category.slug);
+
+  const rows: CategoryStreamRow[] = latest.map((r) => {
+    const key = `${r.visa_type_id}-${r.visa_stream_id ?? "base"}`;
+    const d = deltas.get(key);
+    return {
+      key,
+      code: r.code,
+      visaName: visaTitle(r.visa_name),
+      streamName: r.stream_name,
+      href: `/visa/${r.code}${r.visa_stream_id ? `/stream/${r.visa_stream_id}` : ""}`,
+      p50: r.percent_50,
+      p90: r.percent_90,
+      d90: d ? d.d90 : null,
+      baseline: d ? formatDate(d.baseline_at) : null,
+      updated: formatDate(r.collected_at),
+      stale: isStale(r.collected_at),
+    };
+  });
+
+  const anyStale = rows.some((r) => r.stale);
+  const fastest = rows.length ? rows.reduce((a, b) => (b.p90 < a.p90 ? b : a)) : null;
+  const scaleMax = Math.max(...rows.map((r) => r.p90), 1);
+
+  const figures = [
+    { value: String(category.visa_count), label: "Visas" },
+    { value: String(rows.length), label: "Streams tracked" },
+    ...(stat
+      ? [{ value: formatDays(stat.median_90), label: "Typical wait for 90% (median)", lead: true }]
+      : []),
+    ...(fastest
+      ? [
+          {
+            value: formatDays(fastest.p90),
+            label: `Fastest: ${fastest.code} ${fastest.streamName ?? fastest.visaName}`,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -55,93 +100,62 @@ export default async function CategoryPage({ params }: Props) {
           ],
         }}
       />
-      <nav aria-label="Breadcrumb" className="text-sm text-ink-3">
+      <nav aria-label="Breadcrumb" className="text-[13px] text-ink-3">
         <Link href="/" className="hover:text-ink-2">
           Home
         </Link>
         <CaretRightIcon size={12} aria-hidden className="mx-1 inline" />
-        <span className="text-ink-2">{category.name}</span>
+        <span className="font-semibold text-ink">{category.name}</span>
       </nav>
 
-      <header className="max-w-2xl space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight text-ink md:text-4xl">
-          {category.name}
-        </h1>
-        <p className="text-lg leading-relaxed text-ink-2">{category.description}.</p>
-      </header>
+      <section className="enter card-raised relative overflow-hidden p-5 sm:p-7">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={art.src}
+          alt=""
+          width={150}
+          height={150}
+          className="absolute top-2.5 right-6 hidden size-[150px] object-contain sm:block"
+        />
+        <div className="sm:pr-[170px]">
+          <p className="text-[13px] font-bold tracking-wide text-accent-text uppercase">Category</p>
+          <h1 className="mt-1.5 font-display text-4xl leading-none font-bold tracking-tight text-balance sm:text-5xl">
+            {category.name}
+          </h1>
+          <p className="mt-3 max-w-[56ch] text-base leading-normal text-ink-3">
+            {category.description}.
+          </p>
+        </div>
+        <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2.5">
+          {figures.map((f) =>
+            "lead" in f && f.lead ? (
+              <div key={f.label} className="rounded-[14px] bg-accent p-4 text-surface">
+                <p className="font-display text-[26px] font-bold">{f.value}</p>
+                <p className="mt-0.5 text-[13px] opacity-85">{f.label}</p>
+              </div>
+            ) : (
+              <div key={f.label} className="rounded-[14px] bg-soft p-4">
+                <p className="font-display text-[26px] font-bold">{f.value}</p>
+                <p className="mt-0.5 text-[13px] text-ink-3">{f.label}</p>
+              </div>
+            )
+          )}
+        </div>
+      </section>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-hairline px-4 py-10 text-center text-ink-2">
+        <p className="card px-4 py-10 text-center text-ink-2">
           No processing times recorded for this category yet.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-hairline bg-surface">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead>
-              <tr className="text-left text-xs text-ink-3">
-                <th className="px-4 py-3 font-medium">Subclass</th>
-                <th className="px-4 py-3 font-medium">Visa</th>
-                <th className="px-4 py-3 font-medium">Stream</th>
-                <th className="px-4 py-3 text-right font-medium">
-                  50% processed in
-                </th>
-                <th className="px-4 py-3 text-right font-medium">
-                  90% processed in
-                </th>
-                <th className="px-4 py-3 text-right font-medium">Change</th>
-                <th className="px-4 py-3 text-right font-medium">Updated</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-hairline border-t border-hairline">
-              {rows.map((r) => (
-                <tr key={`${r.visa_type_id}-${r.visa_stream_id ?? "base"}`} className="group">
-                  <td className="px-4 py-3 font-mono text-ink-3 tabular-nums">
-                    {r.code}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link
-                      href={`/visa/${r.code}${r.visa_stream_id ? `/stream/${r.visa_stream_id}` : ""}`}
-                      className="font-medium text-ink hover:text-accent-text"
-                    >
-                      {r.visa_name}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 text-ink-2">{r.stream_name ?? ""}</td>
-                  <td className="px-4 py-3 text-right font-mono text-ink tabular-nums">
-                    {r.percent_50}d
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono text-ink tabular-nums">
-                    {r.percent_90}d
-                  </td>
-                  <td className="px-4 py-3 text-right text-xs">
-                    {(() => {
-                      const d = deltas.get(
-                        `${r.visa_type_id}-${r.visa_stream_id ?? "base"}`
-                      );
-                      return d ? (
-                        <DeltaBadge days={d.d90} baselineAt={d.baseline_at} />
-                      ) : null;
-                    })()}
-                  </td>
-                  <td
-                    className={`px-4 py-3 text-right text-xs whitespace-nowrap ${
-                      isStale(r.collected_at) ? "text-ink-3 italic" : "text-ink-2"
-                    }`}
-                  >
-                    {formatDate(r.collected_at)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {anyStale && (
-        <p className="text-sm text-ink-3">
-          Italic dates mean Home Affairs has stopped publishing figures for
-          that visa; the last known measurement is shown.
-        </p>
+        <section className="enter enter-2 card p-5 sm:p-6">
+          <CategoryStreamTable rows={rows} scaleMax={scaleMax} />
+          <p className="mt-3.5 text-[13px] text-ink-3">
+            Bars use a log scale up to {scaleMax.toLocaleString("en-AU")} days.
+            {anyStale &&
+              " Italic dates mean Home Affairs has stopped publishing figures for that stream; the last known measurement is shown."}
+          </p>
+        </section>
       )}
     </div>
   );

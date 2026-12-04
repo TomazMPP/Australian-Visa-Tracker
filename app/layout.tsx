@@ -1,12 +1,20 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
+import Sidebar from "@/components/Sidebar";
 import ThemeToggle from "@/components/ThemeToggle";
+import { formatDate } from "@/lib/format";
+import { getLastUpdated } from "@/lib/queries";
+import { getSidebarGroups } from "@/lib/shell";
 import "./globals.css";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-bricolage",
+  weight: ["400", "600", "700"],
+});
 
 const SITE_URL = "https://australianvisatracker.com";
 
@@ -29,9 +37,14 @@ export const metadata: Metadata = {
 
 const themeInit = `try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
 
+const navLink = "rounded-lg px-3 py-2 font-semibold text-ink-2 transition-colors hover:bg-soft hover:text-ink";
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const { groups, total } = getSidebarGroups();
+  const lastUpdated = getLastUpdated();
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -47,69 +60,76 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${geist.variable} ${geistMono.variable} font-sans`}>
-        <header className="sticky top-0 z-40 border-b border-hairline bg-page/90 backdrop-blur-sm">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-            <Link
-              href="/"
-              className="flex items-baseline gap-2 font-semibold tracking-tight text-ink"
-            >
-              Australian Visa Tracker
-              <span className="hidden text-xs font-normal text-ink-3 sm:inline">
-                unofficial
-              </span>
-            </Link>
-            <nav className="flex items-center gap-1 text-sm">
-              <Link
-                href="/compare"
-                className="rounded-lg px-3 py-2 text-ink-2 transition-colors hover:bg-surface hover:text-ink"
-              >
-                Compare
-              </Link>
-              <Link
-                href="/analytics"
-                className="rounded-lg px-3 py-2 text-ink-2 transition-colors hover:bg-surface hover:text-ink"
-              >
-                Analytics
-              </Link>
-              <a
-                href="https://github.com/TomazMPP/Australian-Visa-Tracker"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-lg px-3 py-2 text-ink-2 transition-colors hover:bg-surface hover:text-ink"
-              >
-                GitHub
-              </a>
-              <ThemeToggle />
-            </nav>
-          </div>
-        </header>
+      <body className={`${figtree.variable} ${bricolage.variable} font-sans`}>
+        <div className="lg:flex">
+          <Sidebar groups={groups} total={total} />
 
-        <main className="mx-auto min-h-[70vh] w-full max-w-6xl px-4 py-10 sm:px-6">
-          {children}
-        </main>
+          <div className="min-w-0 flex-1">
+            <header className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-3 px-4 pt-5 sm:px-8">
+              <p className="flex items-center gap-2 text-[13px] text-ink-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/thiings/stamp.webp" alt="" width={26} height={26} className="size-[26px] object-contain" />
+                {lastUpdated ? (
+                  <>
+                    Updated <b className="font-semibold text-ink">{formatDate(lastUpdated)}</b> from
+                    the Department of Home Affairs
+                  </>
+                ) : (
+                  "Data from the Department of Home Affairs"
+                )}
+              </p>
+              <nav className="flex items-center gap-1 text-sm">
+                <Link href="/compare" className={navLink}>
+                  Compare
+                </Link>
+                <Link href="/analytics" className={navLink}>
+                  Analytics
+                </Link>
+                <a
+                  href="https://github.com/TomazMPP/Australian-Visa-Tracker"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={navLink}
+                >
+                  GitHub
+                </a>
+                <ThemeToggle />
+              </nav>
+            </header>
 
-        <footer className="border-t border-hairline">
-          <div className="mx-auto max-w-6xl space-y-3 px-4 py-10 text-sm text-ink-2 sm:px-6">
-            <p>
-              Processing times are collected from the{" "}
-              <a
-                href="https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-processing-times/global-visa-processing-times"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-accent-text underline underline-offset-2"
-              >
-                Department of Home Affairs
-              </a>{" "}
-              once a day. Figures are indicative: your application can take more
-              or less time.
-            </p>
-            <p className="text-ink-3">
-              This is an independent, unofficial project. It is not affiliated
-              with the Australian Government.
-            </p>
+            <main className="mx-auto min-h-[70vh] w-full max-w-[1120px] px-4 py-6 sm:px-8">
+              {children}
+            </main>
+
+            <footer className="mx-auto w-full max-w-[1120px] space-y-2 px-4 pt-4 pb-12 text-xs leading-relaxed text-ink-3 sm:px-8">
+              <p>
+                Processing times are collected from the{" "}
+                <a
+                  href="https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-processing-times/global-visa-processing-times"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-accent-text underline underline-offset-2"
+                >
+                  Department of Home Affairs
+                </a>{" "}
+                once a day. Figures are indicative: your application can take more or less time.
+              </p>
+              <p>
+                An independent, unofficial project, not affiliated with the Australian Government.
+                Illustrations from{" "}
+                <a
+                  href="https://www.thiings.co"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2"
+                >
+                  thiings.co
+                </a>
+                .
+              </p>
+            </footer>
           </div>
-        </footer>
+        </div>
       </body>
     </html>
   );
