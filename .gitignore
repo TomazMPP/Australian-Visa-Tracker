@@ -39,3 +39,6 @@ yarn-error.log*
 
 # OS
 .DS_Store
+# old build snapshots kept for rollback
+/.next-*/
+/.next.bak/
