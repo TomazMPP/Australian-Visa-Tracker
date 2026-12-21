@@ -65,7 +65,7 @@ export default function VisaEstimator({
         className="mt-2 h-11 rounded-xl bg-surface px-3.5 text-[15px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-gold"
       />
 
-      <div className="relative mt-5 grid max-w-[420px] grid-cols-2 gap-2.5">
+      <div className="relative mt-5 grid grid-cols-2 gap-2.5">
         <div className="rounded-[14px] bg-white/[0.08] p-3.5">
           <p className="text-xs text-side-muted">Half decided by</p>
           <p className="mt-1 font-display text-[22px] font-semibold leading-tight">

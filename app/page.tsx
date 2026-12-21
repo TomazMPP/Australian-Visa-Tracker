@@ -124,11 +124,9 @@ export default function Home() {
 
         <section aria-labelledby="by-category" className="enter enter-3 card p-5 sm:p-6">
           <h2 id="by-category" className="font-display text-lg font-semibold">
-            By category{" "}
-            <span className="font-sans text-xs font-medium text-ink-3">
-              · gold bar 50%, green bar 90% decided
-            </span>
+            By category
           </h2>
+          <p className="mt-0.5 text-[13px] text-ink-3">Gold bar: 50% decided. Green bar: 90% decided.</p>
           <ul className="mt-1">
             {comparison.map((c) => (
               <li key={c.category_id}>
@@ -172,16 +170,40 @@ export default function Home() {
       {movers.length > 0 && (
         <section aria-labelledby="movers" className="enter enter-4 card px-5 pt-5 pb-2 sm:px-6">
           <h2 id="movers" className="font-display text-lg font-semibold">
-            Moving right now{" "}
-            <span className="font-sans text-xs font-medium text-ink-3">
-              · largest changes in the 90% figure since the previous measurement
-            </span>
+            Moving right now
           </h2>
-          <div className="mt-2 overflow-x-auto">
+          <p className="mt-0.5 text-[13px] text-ink-3">
+            Largest changes in the 90% figure since the previous measurement.
+          </p>
+          <ul className="mt-2 sm:hidden">
+            {movers.map((m) => {
+              const slower = m.d90 > 0;
+              const href = `/visa/${m.code}${m.visa_stream_id ? `/stream/${m.visa_stream_id}` : ""}`;
+              return (
+                <li key={`${m.visa_type_id}-${m.visa_stream_id ?? "base"}`} className="border-t border-hairline py-3">
+                  <Link href={href} className="block">
+                    <span className="block text-sm font-semibold">
+                      {m.code} {m.visa_name}
+                    </span>
+                    {m.stream_name && <span className="block text-[13px] text-ink-3">{m.stream_name}</span>}
+                    <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]">
+                      <span className={`font-bold ${slower ? "text-bad" : "text-good"}`}>
+                        {slower ? "▲" : "▼"} {Math.abs(m.d90)} days {slower ? "slower" : "faster"}
+                      </span>
+                      <span className="text-ink-3">
+                        now {m.percent_90} days · since {formatDate(m.baseline_at)}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-2 hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[620px] border-collapse text-[13px]">
               <thead>
                 <tr className="text-left text-[11px] tracking-wider text-ink-3 uppercase">
-                  <th className="py-2 font-semibold">Code</th>
+                  <th className="py-2 pr-4 font-semibold">Code</th>
                   <th className="py-2 font-semibold">Visa and stream</th>
                   <th className="py-2 text-right font-semibold">Now</th>
                   <th className="py-2 text-right font-semibold">Change</th>
@@ -194,7 +216,7 @@ export default function Home() {
                   const href = `/visa/${m.code}${m.visa_stream_id ? `/stream/${m.visa_stream_id}` : ""}`;
                   return (
                     <tr key={`${m.visa_type_id}-${m.visa_stream_id ?? "base"}`} className="border-t border-hairline">
-                      <td className="py-3 font-bold">{m.code}</td>
+                      <td className="py-3 pr-4 font-bold">{m.code}</td>
                       <td className="py-3 pr-3">
                         <Link href={href} className="hover:text-accent-text">
                           {m.visa_name}
@@ -224,21 +246,21 @@ export default function Home() {
           <h2 id="distribution" className="font-display text-lg font-semibold">
             How long the {streams} streams take
           </h2>
-          <Link href="/analytics" className="text-sm font-semibold text-accent-text hover:underline">
+          <Link href="/analytics" className="text-sm font-semibold whitespace-nowrap text-accent-text hover:underline">
             All analytics
           </Link>
         </div>
-        <div className="mt-4 grid grid-cols-3 items-end gap-2.5 sm:grid-cols-6">
+        <div className="mt-4 grid grid-cols-6 items-end gap-1.5 sm:gap-2.5">
           {distribution.map((b) => (
             <div key={b.range}>
-              <div className="flex h-[120px] items-end" aria-hidden>
+              <div className="flex h-[96px] items-end sm:h-[120px]" aria-hidden>
                 <span
                   className="block w-full rounded-t-lg rounded-b-[3px] bg-accent"
                   style={{ height: `${Math.max((b.count / distMax) * 100, 3)}%` }}
                 />
               </div>
-              <p className="mt-2 font-display text-lg font-bold">{b.count}</p>
-              <p className="text-xs text-ink-3">{b.range.replace("-", "–")}</p>
+              <p className="mt-2 font-display text-base font-bold sm:text-lg">{b.count}</p>
+              <p className="text-[11px] leading-tight text-ink-3 sm:text-xs">{b.range.replace("-", "–")}</p>
             </div>
           ))}
         </div>

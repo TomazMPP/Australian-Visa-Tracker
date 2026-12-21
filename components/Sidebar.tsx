@@ -35,7 +35,7 @@ export default function Sidebar({ groups, total }: { groups: SidebarGroup[]; tot
     .filter((g) => g.visas.length);
 
   return (
-    <aside className="bg-side text-side-fg lg:sticky lg:top-0 lg:h-screen lg:w-[288px] lg:shrink-0 lg:overflow-y-auto">
+    <aside className="bg-side text-side-fg lg:sticky lg:top-0 lg:h-screen lg:w-[288px] lg:shrink-0 lg:overflow-y-auto side-scroll">
       <div className="flex items-center justify-between gap-3 px-4 py-4 lg:px-5 lg:pt-6">
         <Link href="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

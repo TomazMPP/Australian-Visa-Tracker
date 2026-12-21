@@ -52,7 +52,12 @@ export default function FeaturedVisa({
 
   return (
     <section aria-label="Most checked visas" className="enter card-raised relative overflow-hidden p-5 sm:p-7">
-      <div role="group" aria-label="Choose a visa" className="flex flex-wrap gap-1 rounded-xl bg-soft p-1">
+      <div
+        role="group"
+        aria-label="Choose a visa"
+        className="grid gap-1 rounded-xl bg-soft p-1"
+        style={{ gridTemplateColumns: `repeat(${visas.length}, minmax(0, 1fr))` }}
+      >
         {visas.map((x) => {
           const on = x.code === v.code;
           return (
@@ -61,7 +66,7 @@ export default function FeaturedVisa({
               type="button"
               aria-pressed={on}
               onClick={() => setCode(x.code)}
-              className={`min-h-10 flex-auto rounded-[9px] px-3 text-sm font-semibold transition-colors ${
+              className={`min-h-10 rounded-[9px] px-1 text-sm font-semibold transition-colors ${
                 on ? "bg-surface text-ink shadow-[var(--shadow-1)]" : "text-ink-3 hover:text-ink"
               }`}
             >
@@ -71,7 +76,7 @@ export default function FeaturedVisa({
         })}
       </div>
 
-      <div className="mt-6 flex items-start gap-4">
+      <div className="mt-5 flex items-center gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-bold tracking-wide text-accent-text uppercase">
             Subclass {v.code} · {v.category}
@@ -88,13 +93,13 @@ export default function FeaturedVisa({
         <img
           src={v.img}
           alt=""
-          width={132}
-          height={132}
-          className="hidden size-[132px] shrink-0 object-contain sm:block"
+          width={104}
+          height={104}
+          className="hidden size-[104px] shrink-0 object-contain sm:block"
         />
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+      <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         <div className="rounded-[14px] bg-soft p-4">
           <p className="text-xs font-semibold text-ink-3">50% decided within</p>
           <p className="mt-1 font-display text-[26px] font-semibold tracking-tight">{formatDays(v.p50)}</p>

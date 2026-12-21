@@ -65,17 +65,17 @@ export default function RootLayout({
           <Sidebar groups={groups} total={total} />
 
           <div className="min-w-0 flex-1">
-            <header className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-3 px-4 pt-5 sm:px-8">
+            <header className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-5 sm:px-8">
               <p className="flex items-center gap-2 text-[13px] text-ink-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/thiings/stamp.webp" alt="" width={26} height={26} className="size-[26px] object-contain" />
                 {lastUpdated ? (
-                  <>
+                  <span>
                     Updated <b className="font-semibold text-ink">{formatDate(lastUpdated)}</b> from
                     the Department of Home Affairs
-                  </>
+                  </span>
                 ) : (
-                  "Data from the Department of Home Affairs"
+                  <span>Data from the Department of Home Affairs</span>
                 )}
               </p>
               <nav className="flex items-center gap-1 text-sm">

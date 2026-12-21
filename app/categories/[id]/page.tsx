@@ -100,11 +100,11 @@ export default async function CategoryPage({ params }: Props) {
           ],
         }}
       />
-      <nav aria-label="Breadcrumb" className="text-[13px] text-ink-3">
-        <Link href="/" className="hover:text-ink-2">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-3">
+        <Link href="/" className="hover:text-ink">
           Home
         </Link>
-        <CaretRightIcon size={12} aria-hidden className="mx-1 inline" />
+        <CaretRightIcon size={12} aria-hidden />
         <span className="font-semibold text-ink">{category.name}</span>
       </nav>
 

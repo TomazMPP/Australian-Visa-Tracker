@@ -149,6 +149,26 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Quiet scrollbars: the page's in sand tones; the sidebar's only on hover. */
+html {
+  scrollbar-color: color-mix(in oklab, var(--ink) 22%, transparent) var(--page);
+}
+.side-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.side-scroll:hover,
+.side-scroll:focus-within {
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+/* Native dropdown lists ignore the page colours unless told. */
+option,
+optgroup {
+  color: var(--ink);
+  background: var(--surface);
+}
+
 ::selection {
   background: color-mix(in oklab, var(--gold) 40%, transparent);
 }

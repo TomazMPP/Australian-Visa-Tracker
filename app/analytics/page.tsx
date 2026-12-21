@@ -1,3 +1,4 @@
+import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 import AnalyticsTrends, {
@@ -118,11 +119,12 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="text-[13px] text-ink-3">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-3">
         <Link href="/" className="hover:text-ink">
           Home
-        </Link>{" "}
-        <span aria-hidden>›</span> <span className="font-semibold text-ink">Analytics</span>
+        </Link>
+        <CaretRightIcon size={12} aria-hidden />
+        <span className="font-semibold text-ink">Analytics</span>
       </nav>
 
       <section className="enter card-raised p-5 sm:p-7">

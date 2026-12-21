@@ -230,7 +230,7 @@ export default async function VisaPage({ params }: Props) {
                   key={t.visa_stream_id ?? "base"}
                   href={streamHref(t.visa_stream_id)}
                   aria-current={isActive ? "page" : undefined}
-                  className={`flex min-h-10 flex-auto items-center justify-center rounded-[9px] px-3 text-[13px] font-semibold transition-colors ${
+                  className={`flex min-h-10 flex-none items-center rounded-[9px] px-3.5 text-[13px] font-semibold transition-colors ${
                     isActive
                       ? "bg-surface text-ink shadow-[var(--shadow-1)]"
                       : "text-ink-3 hover:text-ink"
@@ -271,7 +271,7 @@ export default async function VisaPage({ params }: Props) {
                       }`}
                     >
                       <p className="text-xs font-semibold opacity-80">{tile.label}</p>
-                      <p className="mt-1 font-display text-[26px] font-semibold tracking-tight">
+                      <p className="mt-1 font-display text-[22px] font-semibold tracking-tight whitespace-nowrap sm:text-[26px]">
                         {tile.value == null ? "n/a" : formatDays(tile.value)}
                       </p>
                     </div>

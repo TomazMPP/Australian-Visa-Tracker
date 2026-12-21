@@ -1,3 +1,4 @@
+import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
 import ComparePicker from "@/components/ComparePicker";
@@ -88,11 +89,12 @@ export default async function ComparePage({
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="text-[13px] text-ink-3">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-3">
         <Link href="/" className="hover:text-ink">
           Home
-        </Link>{" "}
-        <span aria-hidden>›</span> <span className="font-semibold text-ink">Compare</span>
+        </Link>
+        <CaretRightIcon size={12} aria-hidden />
+        <span className="font-semibold text-ink">Compare</span>
       </nav>
 
       <section className="enter card-raised relative overflow-hidden p-5 sm:p-7">
@@ -229,7 +231,7 @@ export default async function ComparePage({
                     Share decided
                   </th>
                   {chosen.map((ch) => (
-                    <th key={ch.value} scope="col" className="py-2 text-right font-semibold">
+                    <th key={ch.value} scope="col" className="py-2 pr-2 pl-4 text-right font-semibold">
                       {chipLabel(ch.combo)}
                     </th>
                   ))}

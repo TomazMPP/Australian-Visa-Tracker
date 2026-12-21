@@ -65,7 +65,7 @@ export default function ComparePicker({
           <select
             value=""
             onChange={(e) => e.target.value && go([...selected, e.target.value].slice(0, MAX))}
-            className="absolute inset-0 cursor-pointer opacity-0"
+            className="absolute inset-0 cursor-pointer bg-surface text-ink opacity-0"
             aria-label={picked.length ? "Add a visa to the comparison" : "Choose a visa to compare"}
           >
             <option value="">Choose a visa</option>
