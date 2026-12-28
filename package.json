@@ -15,7 +15,7 @@
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
     "better-sqlite3": "^12.2.0",
-    "next": "^15.5.0",
+    "next": "^15.5.31",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "recharts": "^3.1.0"
@@ -24,7 +24,10 @@
     "onlyBuiltDependencies": [
       "better-sqlite3",
       "sharp"
-    ]
+    ],
+    "overrides": {
+      "sharp": "^0.35.6"
+    }
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",
